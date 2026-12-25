@@ -1,0 +1,11 @@
+@use '@/shared/styles/variables' as variables;
+.main-layout {
+  min-height: 100dvh;
+  background: var(--color-background);
+  &__body {
+    min-width: 0;
+  }
+  &__content {
+    padding: variables.$spacing-6;
+  }
+}
