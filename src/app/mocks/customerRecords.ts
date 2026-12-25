@@ -1,11 +1,12 @@
 import type { CustomerRecord } from '@/entities/customer';
 import { customerName } from '@/entities/customer';
+import { demoStorageKeys } from '@/shared/config/storage';
 import { calendarDate } from '@/shared/lib/calendarDate';
 import { validEmail, validPhone } from '@/shared/lib/contact';
 
 import { seedOwners } from './vehicleSeeds';
 
-const storageKey = 'garageos.mock.customers.v1';
+const storageKey = demoStorageKeys.customers;
 export const customerCode = (n: number) => 'CUS-' + String(n).padStart(3, '0');
 
 const defaults = seedOwners.map(

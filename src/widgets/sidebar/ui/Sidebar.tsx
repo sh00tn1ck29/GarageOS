@@ -2,6 +2,7 @@ import './Sidebar.scss';
 
 import { Link, NavLink } from 'react-router';
 
+import { useWorkshopStore } from '@/entities/workshop';
 import { routePaths } from '@/shared/config/routes';
 import { useUiStore } from '@/shared/model/useUiStore';
 import { Icon } from '@/shared/ui/icon';
@@ -10,6 +11,7 @@ import { navigationGroups } from '../config/navigation';
 
 export function Sidebar() {
   const collapsed = useUiStore((state) => state.sidebarCollapsed);
+  const workshopName = useWorkshopStore((state) => state.workshop.name);
   return (
     <aside
       id="sidebar"
@@ -59,12 +61,17 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <div className="sidebar__workspace" aria-label="GarageOS shop workspace">
+      <div
+        className="sidebar__workspace"
+        role="group"
+        aria-label={workshopName + ' shop workspace'}
+        title={workshopName}
+      >
         <span className="sidebar__workspace-icon">
           <Icon name="warehouse" />
         </span>
         <div className="sidebar__workspace-details">
-          <p className="sidebar__workspace-name">GarageOS</p>
+          <p className="sidebar__workspace-name">{workshopName}</p>
           <p className="sidebar__workspace-description">Shop workspace</p>
         </div>
       </div>

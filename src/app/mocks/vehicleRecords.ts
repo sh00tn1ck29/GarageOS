@@ -1,5 +1,6 @@
 import type { VehicleFields } from '@/entities/vehicle';
 import { fuels, transmissions, vinPattern } from '@/entities/vehicle';
+import { demoStorageKeys } from '@/shared/config/storage';
 
 import { customers } from './customerRecords';
 import { orderVehicles, seedOwners, seeds } from './vehicleSeeds';
@@ -74,7 +75,7 @@ export function validRecord(record: VehicleRecord) {
   );
 }
 
-const key = 'garageos.mock.vehicles.v1';
+const key = demoStorageKeys.vehicles;
 function loadRecords(): VehicleRecord[] {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');

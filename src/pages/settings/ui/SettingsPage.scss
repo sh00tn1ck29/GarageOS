@@ -1,0 +1,102 @@
+@use '@/shared/styles/breakpoints';
+
+.settings {
+  container-type: inline-size;
+  font-size: 0.875rem;
+
+  @media (max-width: breakpoints.$sm) {
+    margin-inline: -0.75rem;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+    @container (max-width: 62rem) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__preferences,
+  &__confirmation {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  &__panel {
+    padding: 1.25rem;
+    > p {
+      margin-top: 0.1875rem;
+      color: var(--color-text-secondary);
+    }
+    > .record-button,
+    > .settings__themes {
+      margin-top: 1rem;
+    }
+    .record-button {
+      padding-inline: 1rem;
+    }
+  }
+
+  &__workshop {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    input:not(:focus) {
+      text-overflow: ellipsis;
+    }
+    @container (max-width: 34rem) {
+      .record-form__grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  }
+
+  &__save,
+  &__themes,
+  &__buttons,
+  &__footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  &__save [role='status'] {
+    color: color-mix(
+      in srgb,
+      var(--color-success) 60%,
+      var(--color-text-primary)
+    );
+  }
+
+  &__themes [aria-pressed='true'] {
+    background: var(--color-surface-elevated);
+    border-color: var(--color-primary);
+  }
+
+  &__buttons {
+    justify-content: flex-end;
+  }
+
+  &__footer {
+    justify-content: space-between;
+    margin-top: 1.25rem;
+    color: var(--color-text-secondary);
+  }
+
+  @container (max-width: 22rem) {
+    &__panel {
+      padding: 1rem 0.75rem;
+    }
+    &__workshop .form-field input {
+      padding-inline: 0.5rem;
+    }
+    &__save .record-button {
+      width: 100%;
+      padding-inline: 0.5rem;
+    }
+  }
+}

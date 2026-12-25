@@ -174,7 +174,13 @@
     background: var(--color-surface-elevated);
     color: var(--color-text-secondary);
   }
+  &__workspace-details {
+    min-width: 0;
+  }
   &__workspace-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 0.875rem;
     font-weight: 600;
   }

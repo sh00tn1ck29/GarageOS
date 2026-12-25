@@ -104,10 +104,16 @@ Both TypeScript and Vite resolve `@` to `src`. The local ESLint architecture rul
 
 ### State management
 
-- Zustand manages global client state. The UI store in `shared/model/useUiStore.ts` holds the current theme and sidebar visibility. Only the theme persists across reloads.
+- Zustand manages global client state. The UI store in `shared/model/useUiStore.ts` holds the current theme and sidebar visibility. The workshop store in `entities/workshop` holds the workshop name and contact details. The theme and workshop details persist across reloads.
 - React Hook Form manages form values, errors and submission. Each form owns its data for the lifetime of the component.
 - Component state controls the Dashboard dialog and the header search text.
 - TanStack Query manages server state. The shared QueryClient in `app/providers/query` uses a one-minute stale time, one query retry and no mutation retries. Dashboard loads statistics, revenue, order status counts and recent work orders independently.
+
+### Settings
+
+Open `/settings` to edit the workshop name, address, phone number and email. Saving updates the sidebar and stores the workshop in this browser under `garageos.workshop.v1`. The theme buttons and the header toggle share the same preference.
+
+With MSW enabled, **Reset Demo Data** asks for confirmation before removing local changes to customers, vehicles, employees, work orders, workshop details and the theme. The page reloads with the original demo records and dark theme. Other browser storage is preserved.
 
 ### Local API with MSW
 

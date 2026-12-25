@@ -1,5 +1,6 @@
 import type { EmployeeFields, EmployeeRecord } from '@/entities/employee';
 import { availability, employeeName } from '@/entities/employee';
+import { demoStorageKeys } from '@/shared/config/storage';
 import { validEmail, validPhone } from '@/shared/lib/contact';
 
 const seeds: [string, string, string, EmployeeFields['availability']][] = [
@@ -49,7 +50,7 @@ export function validEmployee(value: unknown): value is EmployeeRecord {
   );
 }
 
-const storageKey = 'garageos.mock.employees.v1';
+const storageKey = demoStorageKeys.employees;
 function loadTeam() {
   const team = new Map(initialTeam.map((employee) => [employee.id, employee]));
   try {

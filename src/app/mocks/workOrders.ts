@@ -11,6 +11,7 @@ import {
   validPrice,
   workOrderStatuses,
 } from '@/entities/work-order';
+import { demoStorageKeys } from '@/shared/config/storage';
 import { calendarDate } from '@/shared/lib/calendarDate';
 
 import { getOwner } from './customerRecords';
@@ -114,7 +115,7 @@ function createWorkOrders(today = new Date()): WorkOrderListItem[] {
   });
 }
 
-const storageKey = 'garageos.mock.work-orders.v1';
+const storageKey = demoStorageKeys.workOrders;
 
 function createDetails(
   order: WorkOrderListItem,

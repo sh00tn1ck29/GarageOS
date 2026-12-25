@@ -1,10 +1,13 @@
 import { create } from 'zustand';
 
+import { themeStorageKey } from '@/shared/config/storage';
+
 type Theme = 'dark' | 'light';
 
 type UiState = {
   theme: Theme;
   sidebarCollapsed: boolean;
+  setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
   toggleSidebar: () => void;
 };
@@ -17,7 +20,7 @@ function readTheme(): Theme {
       : 'dark';
 
   try {
-    const stored = localStorage.getItem('garageos.theme');
+    const stored = localStorage.getItem(themeStorageKey);
     return stored === 'light' || stored === 'dark' ? stored : fallback;
   } catch {
     return fallback;
@@ -27,6 +30,7 @@ function readTheme(): Theme {
 export const useUiStore = create<UiState>((set) => ({
   theme: readTheme(),
   sidebarCollapsed: false,
+  setTheme: (theme) => set({ theme }),
   toggleTheme: () =>
     set(({ theme }) => ({ theme: theme === 'dark' ? 'light' : 'dark' })),
   toggleSidebar: () =>

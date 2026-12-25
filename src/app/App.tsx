@@ -3,6 +3,7 @@ import './styles/index.scss';
 import { useLayoutEffect } from 'react';
 import { RouterProvider } from 'react-router';
 
+import { themeStorageKey } from '@/shared/config/storage';
 import { useUiStore } from '@/shared/model/useUiStore';
 
 import { QueryProvider } from './providers/query';
@@ -14,7 +15,7 @@ export function App() {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
-      localStorage.setItem('garageos.theme', theme);
+      localStorage.setItem(themeStorageKey, theme);
     } catch {
       return;
     }

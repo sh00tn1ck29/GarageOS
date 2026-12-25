@@ -1,5 +1,3 @@
-import './EmployeeDialog.scss';
-
 import { useForm } from 'react-hook-form';
 
 import type { Employee, EmployeeFields } from '@/entities/employee';
@@ -87,7 +85,7 @@ export function EmployeeDialog({ employee, onClose, onAdded }: Props) {
       onClose={onClose}
     >
       <form
-        className="record-form employee-form"
+        className="record-form record-form--compact"
         noValidate
         onSubmit={handleSubmit(submit)}
       >
