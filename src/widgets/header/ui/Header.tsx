@@ -5,13 +5,14 @@ import { Link, matchPath, useLocation } from 'react-router';
 
 import { ThemeToggle } from '@/features/toggle-theme';
 import { routePaths } from '@/shared/config/routes';
+import { useUiStore } from '@/shared/model/useUiStore';
 import { Icon } from '@/shared/ui/icon';
 
 import { headerPages } from '../config/pages';
 
-type HeaderProps = { sidebarCollapsed: boolean; onToggleSidebar: () => void };
-
-export function Header({ sidebarCollapsed, onToggleSidebar }: HeaderProps) {
+export function Header() {
+  const sidebarCollapsed = useUiStore((state) => state.sidebarCollapsed);
+  const toggleSidebar = useUiStore((state) => state.toggleSidebar);
   const { pathname } = useLocation();
   const page = headerPages.find(({ path }) =>
     matchPath({ path, end: true }, pathname),
@@ -50,7 +51,7 @@ export function Header({ sidebarCollapsed, onToggleSidebar }: HeaderProps) {
         <button
           className="header__icon-button"
           type="button"
-          onClick={onToggleSidebar}
+          onClick={toggleSidebar}
           aria-label={toggleLabel}
           title={toggleLabel}
           aria-controls="sidebar"

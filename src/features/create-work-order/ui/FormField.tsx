@@ -1,6 +1,6 @@
-import type { InputHTMLAttributes } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 
-type FormFieldProps = InputHTMLAttributes<HTMLInputElement> & {
+type FormFieldProps = ComponentPropsWithRef<'input'> & {
   label: string;
   error?: string;
 };

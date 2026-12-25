@@ -108,7 +108,7 @@
   }
   &__aside {
     position: sticky;
-    top: 6rem;
+    top: var(--work-order-summary-offset, 6rem);
     min-width: 0;
   }
   &__overview {

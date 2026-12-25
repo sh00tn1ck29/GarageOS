@@ -23,7 +23,7 @@ const statistics: {
   {
     key: 'activeWorkOrders',
     title: 'Active Work Orders',
-    description: 'Orders currently in progress',
+    description: 'Open orders started in this period',
     icon: 'clipboard',
   },
   {
@@ -35,7 +35,7 @@ const statistics: {
   {
     key: 'completedJobs',
     title: 'Completed Jobs',
-    description: 'Repairs completed at your shop',
+    description: 'Completed orders started in this period',
     icon: 'circleCheck',
   },
 ];

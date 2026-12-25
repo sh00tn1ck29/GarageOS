@@ -15,7 +15,3 @@ export type WorkOrderFormValues = {
   dueDate: string;
   notes: string;
 };
-
-export type WorkOrderFormErrors = Partial<
-  Record<keyof WorkOrderFormValues, string>
->;

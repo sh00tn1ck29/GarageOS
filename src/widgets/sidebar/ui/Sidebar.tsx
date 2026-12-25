@@ -3,13 +3,13 @@ import './Sidebar.scss';
 import { Link, NavLink } from 'react-router';
 
 import { routePaths } from '@/shared/config/routes';
+import { useUiStore } from '@/shared/model/useUiStore';
 import { Icon } from '@/shared/ui/icon';
 
 import { navigationGroups } from '../config/navigation';
 
-type SidebarProps = { collapsed: boolean };
-
-export function Sidebar({ collapsed }: SidebarProps) {
+export function Sidebar() {
+  const collapsed = useUiStore((state) => state.sidebarCollapsed);
   return (
     <aside
       id="sidebar"

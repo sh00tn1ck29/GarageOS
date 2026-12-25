@@ -1,4 +1,6 @@
-import type { WorkOrderFormErrors, WorkOrderFormValues } from './types';
+import type { FieldErrors, Resolver } from 'react-hook-form';
+
+import type { WorkOrderFormValues } from './types';
 
 export const initialValues: WorkOrderFormValues = {
   customerName: '',
@@ -26,10 +28,12 @@ function isValidDate(value: string) {
   );
 }
 
-export function validateWorkOrder(
-  values: WorkOrderFormValues,
-): WorkOrderFormErrors {
-  const errors: WorkOrderFormErrors = {};
+function invalid(message: string) {
+  return { type: 'validate', message };
+}
+
+export const workOrderResolver: Resolver<WorkOrderFormValues> = (values) => {
+  const errors: FieldErrors<WorkOrderFormValues> = {};
   const required = [
     'customerName',
     'phone',
@@ -40,7 +44,8 @@ export function validateWorkOrder(
     'description',
   ] as const;
   for (const field of required) {
-    if (!values[field].trim()) errors[field] = 'This field is required.';
+    if (!values[field].trim())
+      errors[field] = { type: 'required', message: 'This field is required.' };
   }
   const phoneDigits = values.phone.replace(/\D/g, '');
   if (
@@ -49,25 +54,28 @@ export function validateWorkOrder(
       phoneDigits.length < 7 ||
       phoneDigits.length > 15)
   )
-    errors.phone = 'Enter a valid phone number.';
+    errors.phone = invalid('Enter a valid phone number.');
   if (
     values.email.trim() &&
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())
   )
-    errors.email = 'Enter a valid email address.';
+    errors.email = invalid('Enter a valid email address.');
   if (values.vin.trim() && !/^[A-HJ-NPR-Z0-9]{17}$/i.test(values.vin.trim()))
-    errors.vin =
-      'VIN must contain 17 letters and digits, excluding I, O and Q.';
+    errors.vin = invalid(
+      'VIN must contain 17 letters and digits, excluding I, O and Q.',
+    );
   if (
     values.mileage.trim() &&
     (!/^\d+$/.test(values.mileage) ||
       !Number.isSafeInteger(Number(values.mileage)))
   )
-    errors.mileage = 'Enter a whole number of kilometres, zero or greater.';
+    errors.mileage = invalid(
+      'Enter a whole number of kilometres, zero or greater.',
+    );
   if (values.scheduledDate && !isValidDate(values.scheduledDate))
-    errors.scheduledDate = 'Enter a valid date.';
+    errors.scheduledDate = invalid('Enter a valid date.');
   if (values.dueDate && !isValidDate(values.dueDate))
-    errors.dueDate = 'Enter a valid date.';
+    errors.dueDate = invalid('Enter a valid date.');
   if (
     values.scheduledDate &&
     values.dueDate &&
@@ -75,6 +83,14 @@ export function validateWorkOrder(
     !errors.dueDate &&
     values.dueDate < values.scheduledDate
   )
-    errors.dueDate = 'Due date cannot be before the scheduled date.';
-  return errors;
-}
+    errors.dueDate = invalid('Due date cannot be before the scheduled date.');
+
+  if (Object.keys(errors).length) return { values: {}, errors };
+
+  const normalized = Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [key, value.trim()]),
+  ) as WorkOrderFormValues;
+  normalized.registration = normalized.registration.toUpperCase();
+  normalized.vin = normalized.vin.toUpperCase();
+  return { values: normalized, errors: {} };
+};

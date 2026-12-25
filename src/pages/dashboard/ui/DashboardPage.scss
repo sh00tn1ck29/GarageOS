@@ -5,6 +5,18 @@
   display: grid;
   gap: 1.5rem;
 
+  &__charts {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(23rem, 1fr);
+    gap: 1rem;
+    min-width: 0;
+  }
+  @media (max-width: 73rem) {
+    &__charts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   &__heading {
     display: flex;
     align-items: flex-end;
@@ -28,6 +40,14 @@
       height: 2px;
       background: var(--color-primary);
     }
+  }
+  &__mock-label {
+    padding: 0.125rem 0.375rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.375rem;
+    background: var(--color-surface);
+    font-size: 0.625rem;
+    letter-spacing: 0.06em;
   }
   &__description {
     margin-top: 0.5rem;
@@ -58,6 +78,7 @@
     }
   }
   &__new-order {
+    cursor: pointer;
     @include mixins.focus-ring;
     display: inline-flex;
     align-items: center;

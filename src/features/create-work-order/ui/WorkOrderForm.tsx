@@ -1,72 +1,54 @@
 import './WorkOrderForm.scss';
 
-import type { ChangeEvent, SubmitEvent } from 'react';
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router';
 
 import { routePaths } from '@/shared/config/routes';
 import { Icon } from '@/shared/ui/icon';
 
-import type { WorkOrderFormErrors, WorkOrderFormValues } from '../model/types';
-import { initialValues, validateWorkOrder } from '../model/validation';
+import type { WorkOrderFormValues } from '../model/types';
+import { initialValues, workOrderResolver } from '../model/validation';
 import { FormField } from './FormField';
+import { WorkOrderOverview } from './WorkOrderOverview';
 
-type WorkOrderFormProps = { onSubmit?: (values: WorkOrderFormValues) => void };
+type WorkOrderFormProps = {
+  onSubmit?: (values: WorkOrderFormValues) => void;
+  onCancel?: () => void;
+};
 
-export function WorkOrderForm({ onSubmit }: WorkOrderFormProps) {
+export function WorkOrderForm({ onSubmit, onCancel }: WorkOrderFormProps) {
   const id = useId();
-  const formRef = useRef<HTMLFormElement>(null);
-  const [values, setValues] = useState<WorkOrderFormValues>(initialValues);
-  const [errors, setErrors] = useState<WorkOrderFormErrors>({});
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+  } = useForm<WorkOrderFormValues>({
+    defaultValues: initialValues,
+    resolver: workOrderResolver,
+  });
+  const scheduledDate = useWatch({ control, name: 'scheduledDate' });
   const [checked, setChecked] = useState(false);
 
-  function update(
-    event: ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >,
-  ) {
-    const { name, value } = event.target;
-    setValues((current) => ({ ...current, [name]: value }));
-    setErrors((current) => ({ ...current, [name]: undefined }));
-    setChecked(false);
-  }
-
-  function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const nextErrors = validateWorkOrder(values);
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length) {
-      setChecked(false);
-      const field = Object.keys(nextErrors)[0];
-      formRef.current
-        ?.querySelector<HTMLElement>('[name="' + field + '"]')
-        ?.focus();
-      return;
-    }
-    const normalized = Object.fromEntries(
-      Object.entries(values).map(([key, value]) => [key, value.trim()]),
-    ) as WorkOrderFormValues;
-    normalized.registration = normalized.registration.toUpperCase();
-    normalized.vin = normalized.vin.toUpperCase();
-    onSubmit?.(normalized);
+  function submit(values: WorkOrderFormValues) {
+    onSubmit?.(values);
     setChecked(true);
   }
 
   function input(name: keyof WorkOrderFormValues) {
     return {
+      ...register(name, name === 'scheduledDate' ? { deps: 'dueDate' } : {}),
       id: id + '-' + name,
-      name,
-      value: values[name],
-      onChange: update,
-      error: errors[name],
+      error: errors[name]?.message,
     };
   }
 
   return (
     <form
       className="work-order-form"
-      ref={formRef}
-      onSubmit={submit}
+      onSubmit={handleSubmit(submit)}
+      onChange={() => setChecked(false)}
       noValidate
     >
       <div className="work-order-form__sections">
@@ -188,9 +170,7 @@ export function WorkOrderForm({ onSubmit }: WorkOrderFormProps) {
               </label>
               <textarea
                 id={id + '-description'}
-                name="description"
-                value={values.description}
-                onChange={update}
+                {...register('description')}
                 rows={4}
                 maxLength={4000}
                 required
@@ -205,18 +185,13 @@ export function WorkOrderForm({ onSubmit }: WorkOrderFormProps) {
                   className="work-order-form__field-error"
                   id={id + '-description-error'}
                 >
-                  {errors.description}
+                  {errors.description.message}
                 </p>
               )}
             </div>
             <div className="work-order-form__field">
               <label htmlFor={id + '-priority'}>Priority</label>
-              <select
-                id={id + '-priority'}
-                name="priority"
-                value={values.priority}
-                onChange={update}
-              >
+              <select id={id + '-priority'} {...register('priority')}>
                 <option value="normal">Normal</option>
                 <option value="high">High</option>
                 <option value="urgent">Urgent</option>
@@ -238,7 +213,7 @@ export function WorkOrderForm({ onSubmit }: WorkOrderFormProps) {
               {...input('dueDate')}
               label="Due date"
               type="date"
-              min={values.scheduledDate || undefined}
+              min={scheduledDate || undefined}
             />
           </div>
         </section>
@@ -263,9 +238,7 @@ export function WorkOrderForm({ onSubmit }: WorkOrderFormProps) {
             </label>
             <textarea
               id={id + '-notes-input'}
-              name="notes"
-              value={values.notes}
-              onChange={update}
+              {...register('notes')}
               rows={3}
               maxLength={4000}
               placeholder="Add any additional instructions."
@@ -274,64 +247,11 @@ export function WorkOrderForm({ onSubmit }: WorkOrderFormProps) {
         </section>
       </div>
 
-      <aside className="work-order-form__aside" aria-label="Order overview">
-        <div className="work-order-form__overview">
-          <h2>Order overview</h2>
-          <p className="work-order-form__overview-description">
-            Review the details as you complete the form.
-          </p>
-          <dl className="work-order-form__summary">
-            <div>
-              <dt>Customer</dt>
-              <dd>{values.customerName.trim() || 'Not specified'}</dd>
-            </div>
-            <div>
-              <dt>Vehicle</dt>
-              <dd>
-                {[values.make.trim(), values.model.trim()]
-                  .filter(Boolean)
-                  .join(' ') || 'Not specified'}
-              </dd>
-            </div>
-            <div>
-              <dt>Registration</dt>
-              <dd>
-                {values.registration.trim().toUpperCase() || 'Not specified'}
-              </dd>
-            </div>
-            <div>
-              <dt>Priority</dt>
-              <dd
-                className={
-                  'work-order-form__priority work-order-form__priority--' +
-                  values.priority
-                }
-              >
-                {values.priority}
-              </dd>
-            </div>
-            <div>
-              <dt>Technician</dt>
-              <dd>{values.assignedTo.trim() || 'Unassigned'}</dd>
-            </div>
-            <div>
-              <dt>Scheduled</dt>
-              <dd>{values.scheduledDate || 'Not scheduled'}</dd>
-            </div>
-            <div>
-              <dt>Due date</dt>
-              <dd>{values.dueDate || 'Not specified'}</dd>
-            </div>
-          </dl>
-          <p className="work-order-form__hint">
-            Fields marked with <span aria-hidden="true">*</span> are required.
-          </p>
-        </div>
-      </aside>
+      <WorkOrderOverview control={control} />
 
       <div className="work-order-form__footer">
         <div className="work-order-form__feedback" aria-live="polite">
-          {Object.values(errors).some(Boolean) && (
+          {Object.keys(errors).length > 0 && (
             <p className="work-order-form__error-message" role="alert">
               Please correct the highlighted fields.
             </p>
@@ -346,9 +266,22 @@ export function WorkOrderForm({ onSubmit }: WorkOrderFormProps) {
           )}
         </div>
         <div className="work-order-form__buttons">
-          <Link className="work-order-form__cancel" to={routePaths.workOrders}>
-            Cancel
-          </Link>
+          {onCancel ? (
+            <button
+              className="work-order-form__cancel"
+              type="button"
+              onClick={onCancel}
+            >
+              Cancel
+            </button>
+          ) : (
+            <Link
+              className="work-order-form__cancel"
+              to={routePaths.workOrders}
+            >
+              Cancel
+            </Link>
+          )}
           <button className="work-order-form__submit" type="submit">
             <Icon name="circleCheck" />
             Check details

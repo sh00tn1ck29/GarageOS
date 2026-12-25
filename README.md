@@ -4,7 +4,7 @@ Frontend foundation for an automotive workshop management CRM. The application p
 
 ## Technology
 
-React, TypeScript (strict mode), Vite, React Router, TanStack Query, Sass with BEM, ESLint, and Prettier. Inter is bundled locally through `@fontsource/inter`, with no external font requests.
+React, TypeScript (strict mode), Vite, React Router, Zustand, React Hook Form, TanStack Query, Recharts, Sass with BEM, ESLint, and Prettier. Mock Service Worker (MSW) provides local API responses during development. Inter is bundled locally through `@fontsource/inter`, with no external font requests.
 
 ## Getting started
 
@@ -35,6 +35,7 @@ Open the local URL printed by Vite. To inspect a production build, run `npm run 
 ```text
 src/
   app/
+    mocks/
     providers/{router,query}/
     layouts/MainLayout/
     styles/
@@ -51,7 +52,7 @@ src/
     employees/
     settings/
     not-found/
-  widgets/{sidebar,header}/
+  widgets/{sidebar,header,workshop-statistics,revenue-chart,work-order-status,recent-work-orders}/
   features/
   entities/{customer,vehicle,work-order,employee,service}/
   shared/
@@ -59,6 +60,7 @@ src/
     assets/{icons,images,fonts}/
     config/
     lib/
+    model/
     styles/
     types/
     ui/
@@ -97,7 +99,36 @@ Both TypeScript and Vite resolve `@` to `src`. The local ESLint architecture rul
 
 `createBrowserRouter` defines nested pages. `RouterProvider` renders them through MainLayout's `Outlet`. The Sidebar widget is shared across all routes. Its NavLink items highlight the current section, including detail pages, and become an icon rail on narrow screens. Route paths are centralized in `shared/config/routes.ts`. The Header widget provides route-aware breadcrumbs, sidebar collapse, a page search dialog (Ctrl/Cmd+K), a theme toggle, an empty notifications popover, and a workspace settings shortcut. Search currently covers application sections; business data search and notification delivery are deferred.
 
-A single QueryClient is created outside React rendering in `app/providers/query`. Queries use a one-minute stale time and one retry; mutations do not retry. There are no API calls or business queries.
+### State management
+
+- Zustand manages global client state. The UI store in `shared/model/useUiStore.ts` holds the current theme and sidebar visibility. Only the theme persists across reloads.
+- React Hook Form manages form values, errors and submission. Each form owns its data for the lifetime of the component.
+- Component state controls the Dashboard dialog and the header search text.
+- TanStack Query manages server state. The shared QueryClient in `app/providers/query` uses a one-minute stale time, one query retry and no mutation retries. Dashboard loads statistics, revenue, order status counts and recent work orders independently.
+
+### Local API with MSW
+
+`npm run dev` enables MSW by default. The Vite plugin serves the worker script. The application starts the worker before rendering React and labels the Dashboard with “Mock data”. Browser setup and handlers live in `src/app/mocks`. Each handler delays the response by 350 ms to make loading states visible.
+
+Open these paths directly in the development server to test each scenario.
+
+| Path                    | Dashboard response                                                               |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `/dashboard`            | Sample statistics, order statuses, five recent orders and an empty revenue chart |
+| `/dashboard?mock=demo`  | The same orders and statistics plus 90 days of daily revenue in PLN              |
+| `/dashboard?mock=empty` | Empty statistics, charts and recent orders                                       |
+| `/dashboard?mock=error` | HTTP 503 for all four requests, with independent retry buttons                   |
+
+The client uses `GET /api/dashboard/statistics` for `WorkshopStatisticsData` and `GET /api/dashboard/revenue` for `DailyRevenue[]`. The mock revenue card shows today's amount. The order form still performs local validation only.
+
+To connect a backend, put the following settings in `.env.local` and restart Vite. Replace `/api` with the backend base URL for a separate host.
+
+```dotenv
+VITE_ENABLE_MSW=false
+VITE_API_BASE_URL=/api
+```
+
+Production builds exclude MSW. Set `VITE_API_BASE_URL` at build time to enable API requests in production. With mocking disabled and no base URL configured, all four widgets stay empty and skip requests.
 
 ### Styling
 
@@ -105,11 +136,9 @@ Keep component SCSS beside the component. Use BEM: `.block`, `.block__element`, 
 
 Dark colors are the default. Set `data-theme="light"` or `data-theme="dark"` on the root HTML element to select the prepared palettes. Theme colors and semantic status colors use CSS custom properties. The header theme toggle updates `data-theme` and persists the selection under `garageos.theme` in localStorage. Dark is the default when no preference exists. Theme switching also works without storage access. Spacing and typography use Sass variables. Shared mixins provide responsive breakpoints and a focus ring.
 
-Business logic, CRUD, authentication, mock data, and backend integration are not implemented yet.
-
 ## Dashboard
 
-`widgets/workshop-statistics` displays four metric cards: total revenue, active work orders, vehicles in service, and completed jobs. Dashboard explicitly passes the empty state until a data source is connected. Unavailable metric values appear as `?`. No sample figures or API requests are included. The dashboard shows the current local date, and its New Work Order link opens `/work-orders/new`. This route renders the work order form and has its own breadcrumb entry before the dynamic detail route.
+`widgets/workshop-statistics` displays total revenue, active work orders, vehicles in service, and completed jobs. Unavailable metric values appear as `—`. The dashboard shows the current local date, and its New Work Order button opens a modal dialog over Dashboard without changing the route.
 
 ### Statistics data contract
 
@@ -138,12 +167,30 @@ Once the parent has obtained statistics, render:
 />
 ```
 
+### Revenue chart
+
+`RevenueChart` from `@/widgets/revenue-chart` shows daily revenue from paid work orders. The Recharts plot loads separately. The chart covers the last 7, 30 (default), or 90 calendar days including today. An empty array keeps the chart empty.
+
+Pass `status="ready"` with a `data` array of `DailyRevenue` entries. Supply one entry per shop day with a local `date` in `YYYY-MM-DD` format and `revenue` in major currency units. Missing dates, null amounts and non-finite numbers leave gaps. Zero is a valid amount. The widget also supports `loading` and `error` with an optional `onRetry` for errors. The default locale is `en-GB` and the default currency is `PLN`.
+
+### Work order status
+
+The Dashboard passes `days` and `onPeriodChange` to `RevenueChart`. The selection sets the date range for both charts and the order metrics. Statistics and `GET /api/dashboard/work-order-status` receive inclusive `from` and `to` dates in `YYYY-MM-DD` format.
+
+`WorkOrderStatus` from `@/widgets/work-order-status` renders a Recharts ring and a linked legend. The response is a `WorkOrderStatusCounts` object with non-negative counts for `inProgress`, `completed`, `scheduled`, `awaitingParts`, `pending`, `qualityCheck` and `cancelled`. The centre shows the sum. All-zero counts display the empty state. Legend links carry `status`, `from` and `to` to the Work Orders route. The order list itself is still a placeholder.
+
+### Recent work orders
+
+`GET /api/dashboard/recent-work-orders` returns `WorkOrderSummary[]` in newest-first order. Each summary contains `id`, `vehicle`, `customer`, `service`, `status` and `totalCost` in PLN. The status chart and the table use the same labels and colours from `entities/work-order`.
+
+`RecentWorkOrders` displays the first five results regardless of the chart period. Column buttons sort these rows locally. Order IDs and the View Details action link to `/work-orders/:id`. View All Orders opens `/work-orders`. Both destination pages are placeholders.
+
 ## New work order form
 
-`features/create-work-order` exposes `WorkOrderForm` and `WorkOrderFormValues` through its public API. The page at `/work-orders/new` composes the form without a submit callback. Its Check details action validates inputs and confirms that the details are ready without saving an order or changing the order list.
+`features/create-work-order` exposes `WorkOrderDialog`, `WorkOrderForm`, and `WorkOrderFormValues` through its public API. Dashboard uses the controlled dialog with `open` and `onClose` props. Native modal behavior traps focus and makes the background inert. Escape, the close button, and Cancel dismiss the dialog, restore focus to the trigger, and reset the form for its next opening. The dialog scrolls independently while background scrolling is blocked. The page at `/work-orders/new` composes the form without a submit callback. Its Check details action validates inputs and confirms that the details are ready without saving an order or changing the order list.
 
 The form covers customer contact details, vehicle identification and mileage, service title and description, priority, an optional technician name, scheduled and due dates, and internal notes. The overview updates as the user types. Technician assignment is currently a free-text field; there is no employee directory or seeded data.
 
-Validation is isolated in `model/validation.ts`. It checks required fields, phone and email formats, a 17-character VIN, whole non-negative mileage, valid calendar dates, and due-date ordering. Invalid submission focuses the first failing field. Inputs have accessible labels and associated error messages.
+React Hook Form uses the resolver in `model/validation.ts` to check required fields, phone and email formats, a 17-character VIN, whole non-negative mileage, valid calendar dates, and due-date ordering. Invalid submission focuses the first failing field. Inputs have accessible labels and associated error messages. The overview uses `useWatch` to subscribe to the fields it displays.
 
-A future parent can pass `onSubmit(values)` to receive validated, trimmed form values; registration and VIN are uppercased. All values, including mileage and optional date fields, remain form strings (empty strings for omitted values). This is a form contract, not a persisted entity or API payload. Data mapping, async submission, persistence, and adding to the work order list are deferred. Form values currently live only in React state and reset when the page is reloaded or unmounted.
+`WorkOrderForm` accepts an optional `onCancel` callback for modal use. Without it, Cancel links back to the work order list. A parent can pass `onSubmit(values)` to receive validated, trimmed form values with uppercase registration and VIN. All values, including mileage and optional date fields, remain strings. Omitted values are empty strings. Data mapping, async submission, persistence, and adding to the work order list are deferred.

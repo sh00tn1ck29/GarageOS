@@ -1,0 +1,82 @@
+@use '@/shared/styles/breakpoints';
+@use '@/shared/styles/mixins';
+
+body:has(.work-order-dialog[open]) {
+  overflow: hidden;
+}
+
+.work-order-dialog {
+  --work-order-summary-offset: 0;
+  width: min(74rem, calc(100vw - 3rem));
+  max-width: none;
+  max-height: calc(100dvh - 3rem);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  box-shadow: 0 1.5rem 5rem #0005;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  &::backdrop {
+    background: #000a;
+  }
+  &__heading {
+    display: flex;
+    flex-shrink: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-sidebar);
+    h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      outline: none;
+    }
+    p {
+      margin-top: 0.375rem;
+      color: var(--color-text-secondary);
+      font-size: 0.8125rem;
+    }
+  }
+  &__close {
+    @include mixins.focus-ring;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    &:hover {
+      background: var(--color-hover);
+      color: var(--color-text-primary);
+    }
+  }
+  &__content {
+    min-height: 0;
+    padding: 1.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  @media (max-width: breakpoints.$sm) {
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+    border-radius: 0.75rem;
+    &__heading,
+    &__content {
+      padding: 1rem;
+    }
+  }
+}

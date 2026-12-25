@@ -1,6 +1,11 @@
 import type { SVGProps } from 'react';
 
 const paths = {
+  arrowRight: 'M4 12h16m-7-7 7 7-7 7',
+  sort: 'M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4',
+  sortUp: 'M12 3v18M6 9l6-6 6 6',
+  sortDown: 'M12 3v18M6 15l6 6 6-6',
+  more: 'M5 12h.1M12 12h.1M19 12h.1',
   plus: 'M12 5v14 M5 12h14',
   calendar:
     'M8 2v4 M16 2v4 M3 10h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2',
