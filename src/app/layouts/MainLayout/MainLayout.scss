@@ -1,11 +1,27 @@
 @use '@/shared/styles/variables' as variables;
 .main-layout {
+  display: flex;
   min-height: 100dvh;
   background: var(--color-background);
   &__body {
+    flex: 1;
     min-width: 0;
   }
   &__content {
     padding: variables.$spacing-6;
+  }
+  &__skip-link {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 10;
+    transform: translateY(-200%);
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    background: var(--color-primary);
+    color: var(--color-background);
+    &:focus {
+      transform: translateY(0);
+    }
   }
 }

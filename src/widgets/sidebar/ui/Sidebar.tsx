@@ -1,0 +1,73 @@
+import './Sidebar.scss';
+
+import { Link, NavLink } from 'react-router';
+
+import { routePaths } from '@/shared/config/routes';
+import { Icon } from '@/shared/ui/icon';
+
+import { navigationGroups } from '../config/navigation';
+
+type SidebarProps = { collapsed: boolean };
+
+export function Sidebar({ collapsed }: SidebarProps) {
+  return (
+    <aside
+      id="sidebar"
+      className={`sidebar${collapsed ? ' sidebar--collapsed' : ''}`}
+      aria-label="Sidebar"
+    >
+      <Link
+        className="sidebar__brand"
+        to={routePaths.dashboard}
+        aria-label="GarageOS dashboard"
+      >
+        <span className="sidebar__brand-icon">
+          <Icon name="shield" />
+        </span>
+        <span className="sidebar__wordmark">
+          Garage<span className="sidebar__wordmark-accent">OS</span>
+        </span>
+      </Link>
+
+      <nav className="sidebar__navigation" aria-label="Main navigation">
+        {navigationGroups.map((group) => (
+          <div className="sidebar__group" key={group.label}>
+            <p className="sidebar__group-title">{group.label}</p>
+            <ul className="sidebar__list">
+              {group.items.map(({ label, to, icon, end }) => (
+                <li key={to}>
+                  <NavLink
+                    to={to}
+                    end={end}
+                    title={label}
+                    aria-label={label}
+                    className={({ isActive }) =>
+                      `sidebar__link${isActive ? ' sidebar__link--active' : ''}`
+                    }
+                  >
+                    <Icon name={icon} className="sidebar__link-icon" />
+                    <span className="sidebar__link-label">{label}</span>
+                    <span
+                      className="sidebar__active-indicator"
+                      aria-hidden="true"
+                    />
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <div className="sidebar__workspace" aria-label="GarageOS shop workspace">
+        <span className="sidebar__workspace-icon">
+          <Icon name="warehouse" />
+        </span>
+        <div className="sidebar__workspace-details">
+          <p className="sidebar__workspace-name">GarageOS</p>
+          <p className="sidebar__workspace-description">Shop workspace</p>
+        </div>
+      </div>
+    </aside>
+  );
+}

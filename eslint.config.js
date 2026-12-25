@@ -10,7 +10,6 @@ import tseslint from 'typescript-eslint';
 const layers = ['app', 'pages', 'widgets', 'features', 'entities', 'shared'];
 const sourceRoot = path.resolve('src');
 
-// Resolve both aliases and relative paths so boundaries cannot be bypassed.
 const architecture = {
   meta: { type: 'problem', schema: [], messages: { boundary: '{{reason}}' } },
   create(context) {
