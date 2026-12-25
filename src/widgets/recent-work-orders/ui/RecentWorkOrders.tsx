@@ -3,13 +3,10 @@ import './RecentWorkOrders.scss';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
-import type { WorkOrderSummary } from '@/entities/work-order';
+import type { OrderSort, WorkOrderSummary } from '@/entities/work-order';
+import { sortOrders, WorkOrdersTable } from '@/entities/work-order';
 import { routePaths } from '@/shared/config/routes';
 import { Icon } from '@/shared/ui/icon';
-
-import type { OrderSort } from '../model/table';
-import { columns, getRecentOrders } from '../model/table';
-import { OrderRow } from './OrderRow';
 
 export type RecentWorkOrdersProps =
   | { status: 'empty' }
@@ -20,17 +17,7 @@ export type RecentWorkOrdersProps =
 export function RecentWorkOrders(props: RecentWorkOrdersProps) {
   const [sort, setSort] = useState<OrderSort | null>(null);
   const orders =
-    props.status === 'ready' ? getRecentOrders(props.data, sort) : [];
-
-  function toggleSort(key: OrderSort['key']) {
-    setSort((current) => ({
-      key,
-      direction:
-        current?.key === key && current.direction === 'ascending'
-          ? 'descending'
-          : 'ascending',
-    }));
-  }
+    props.status === 'ready' ? sortOrders(props.data.slice(0, 5), sort) : [];
 
   return (
     <section
@@ -73,50 +60,12 @@ export function RecentWorkOrders(props: RecentWorkOrdersProps) {
         </p>
       )}
       {orders.length > 0 && (
-        <div
-          className="recent-orders__scroll"
-          role="region"
-          aria-label="Work orders table"
-          tabIndex={0}
-        >
-          <table
-            className="recent-orders__table"
-            aria-label="Recent work orders"
-          >
-            <thead>
-              <tr>
-                {columns.map(({ key, label }) => {
-                  const direction =
-                    sort?.key === key ? sort.direction : undefined;
-                  return (
-                    <th key={key} scope="col" aria-sort={direction}>
-                      <button type="button" onClick={() => toggleSort(key)}>
-                        {label}
-                        <Icon
-                          name={
-                            direction === 'ascending'
-                              ? 'sortUp'
-                              : direction === 'descending'
-                                ? 'sortDown'
-                                : 'sort'
-                          }
-                        />
-                      </button>
-                    </th>
-                  );
-                })}
-                <th scope="col" className="recent-orders__actions">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map((order) => (
-                <OrderRow key={order.id} order={order} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <WorkOrdersTable
+          variant="recent"
+          orders={orders}
+          sort={sort}
+          onSortChange={setSort}
+        />
       )}
     </section>
   );

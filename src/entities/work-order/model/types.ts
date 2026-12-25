@@ -8,3 +8,10 @@ export type WorkOrderSummary = {
   status: WorkOrderStatusKey;
   totalCost: number;
 };
+
+export type WorkOrderListItem = WorkOrderSummary & {
+  registration: string;
+  mechanic: string | null;
+  startDate: string;
+  deadline: string | null;
+};

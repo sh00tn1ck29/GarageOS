@@ -1,6 +1,6 @@
 # GarageOS
 
-Frontend foundation for an automotive workshop management CRM. The application provides architecture, routing, providers, styling tokens, a responsive sidebar, and a header. Dashboard includes a workshop statistics widget and a new order action; other pages remain placeholders.
+Frontend for an automotive workshop management CRM. Dashboard provides workshop statistics, charts and recent orders. Work Orders shows a searchable, sortable list. Both pages open the same new order dialog.
 
 ## Technology
 
@@ -88,6 +88,7 @@ Both TypeScript and Vite resolve `@` to `src`. The local ESLint architecture rul
 | `/`                | Redirect to `/dashboard` |
 | `/dashboard`       | Dashboard                |
 | `/work-orders`     | Work Orders              |
+| `/work-orders/new` | New Work Order           |
 | `/work-orders/:id` | Work Order Details       |
 | `/customers`       | Customers                |
 | `/customers/:id`   | Customer Details         |
@@ -177,17 +178,27 @@ Pass `status="ready"` with a `data` array of `DailyRevenue` entries. Supply one 
 
 The Dashboard passes `days` and `onPeriodChange` to `RevenueChart`. The selection sets the date range for both charts and the order metrics. Statistics and `GET /api/dashboard/work-order-status` receive inclusive `from` and `to` dates in `YYYY-MM-DD` format.
 
-`WorkOrderStatus` from `@/widgets/work-order-status` renders a Recharts ring and a linked legend. The response is a `WorkOrderStatusCounts` object with non-negative counts for `inProgress`, `completed`, `scheduled`, `awaitingParts`, `pending`, `qualityCheck` and `cancelled`. The centre shows the sum. All-zero counts display the empty state. Legend links carry `status`, `from` and `to` to the Work Orders route. The order list itself is still a placeholder.
+`WorkOrderStatus` from `@/widgets/work-order-status` renders a Recharts ring and a linked legend. The response is a `WorkOrderStatusCounts` object with non-negative counts for `inProgress`, `completed`, `scheduled`, `awaitingParts`, `pending`, `qualityCheck` and `cancelled`. The centre shows the sum. All-zero counts display the empty state. Legend links apply `status`, `from` and `to` filters to the Work Orders list.
 
 ### Recent work orders
 
 `GET /api/dashboard/recent-work-orders` returns `WorkOrderSummary[]` in newest-first order. Each summary contains `id`, `vehicle`, `customer`, `service`, `status` and `totalCost` in PLN. The status chart and the table use the same labels and colours from `entities/work-order`.
 
-`RecentWorkOrders` displays the first five results regardless of the chart period. Column buttons sort these rows locally. Order IDs and the View Details action link to `/work-orders/:id`. View All Orders opens `/work-orders`. Both destination pages are placeholders.
+`RecentWorkOrders` displays the first five results regardless of the chart period. Column buttons sort these rows locally. Order IDs and the View Details action link to `/work-orders/:id`, currently a placeholder. View All Orders opens `/work-orders`.
+
+## Work Orders
+
+`GET /api/work-orders` returns the full list in newest-first order. Each `WorkOrderListItem` extends the summary with `registration`, `mechanic`, `startDate` and `deadline`. Dates are local calendar dates in `YYYY-MM-DD` format. A mechanic or deadline can be null.
+
+The shared `WorkOrdersTable` in `entities/work-order` renders both the Dashboard preview and the full table. Work Orders filters and sorts the entire list locally before displaying ten orders per page. Previous and Next update the `page` URL parameter. Changing filters or sorting returns to page one. The Dashboard preview remains limited to five orders.
+
+The URL stores the sort column in `sort` and the direction in `direction` (`asc` or `desc`). Use `q` for an order ID, customer, vehicle or registration, `status` for the status label, `mechanic` for an assigned name, and `from` and `to` for inclusive start dates. Clear Filters removes all five filters.
+
+MSW generates 50 orders shared by the table, recent orders and Dashboard status counts. Open `/work-orders?mock=empty` or `/work-orders?mock=error` to check the empty and retry states.
 
 ## New work order form
 
-`features/create-work-order` exposes `WorkOrderDialog`, `WorkOrderForm`, and `WorkOrderFormValues` through its public API. Dashboard uses the controlled dialog with `open` and `onClose` props. Native modal behavior traps focus and makes the background inert. Escape, the close button, and Cancel dismiss the dialog, restore focus to the trigger, and reset the form for its next opening. The dialog scrolls independently while background scrolling is blocked. The page at `/work-orders/new` composes the form without a submit callback. Its Check details action validates inputs and confirms that the details are ready without saving an order or changing the order list.
+`NewWorkOrderButton` from `features/create-work-order` controls `WorkOrderDialog` on both Dashboard and Work Orders. Native modal behavior traps focus and makes the background inert. Escape, the close button, and Cancel dismiss the dialog, restore focus to the trigger, and reset the form for its next opening. The dialog scrolls independently while background scrolling is blocked. The page at `/work-orders/new` composes the form without a submit callback. Its Check details action validates inputs and confirms that the details are ready without saving an order or changing the order list.
 
 The form covers customer contact details, vehicle identification and mileage, service title and description, priority, an optional technician name, scheduled and due dates, and internal notes. The overview updates as the user types. Technician assignment is currently a free-text field; there is no employee directory or seeded data.
 

@@ -2,7 +2,7 @@ import './DashboardPage.scss';
 
 import { useState } from 'react';
 
-import { WorkOrderDialog } from '@/features/create-work-order';
+import { NewWorkOrderButton } from '@/features/create-work-order';
 import { mocksEnabled } from '@/shared/config/api';
 import { calendarDate } from '@/shared/lib/calendarDate';
 import { Icon } from '@/shared/ui/icon';
@@ -16,7 +16,6 @@ import { useDashboardData } from '../api/useDashboardData';
 
 export function DashboardPage() {
   const [days, setDays] = useState<RevenuePeriod>(30);
-  const [orderDialogOpen, setOrderDialogOpen] = useState(false);
   const today = new Date();
   const range = {
     from: calendarDate(today, 1 - days),
@@ -52,16 +51,7 @@ export function DashboardPage() {
             <Icon name="calendar" />
             <time dateTime={range.to}>{dateLabel}</time>
           </div>
-          <button
-            className="dashboard-page__new-order"
-            type="button"
-            onClick={() => setOrderDialogOpen(true)}
-            aria-haspopup="dialog"
-            aria-controls="new-work-order-dialog"
-          >
-            <Icon name="plus" />
-            New Work Order
-          </button>
+          <NewWorkOrderButton />
         </div>
       </div>
       <WorkshopStatistics {...statistics} />
@@ -70,10 +60,6 @@ export function DashboardPage() {
         <WorkOrderStatus {...orderStatus} range={range} />
       </div>
       <RecentWorkOrders {...recentOrders} />
-      <WorkOrderDialog
-        open={orderDialogOpen}
-        onClose={() => setOrderDialogOpen(false)}
-      />
     </div>
   );
 }

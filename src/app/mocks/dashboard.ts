@@ -5,7 +5,7 @@ import type { DailyRevenue } from '@/widgets/revenue-chart';
 import type { WorkOrderStatusCounts } from '@/widgets/work-order-status';
 import type { WorkshopStatisticsData } from '@/widgets/workshop-statistics';
 
-import { recentWorkOrders } from './recentWorkOrders';
+import { createWorkOrders } from './workOrders';
 
 function getScenario() {
   return new URLSearchParams(window.location.search).get('mock');
@@ -36,51 +36,25 @@ function createRevenue(): DailyRevenue[] {
 
 function orderCounts(url: string, empty: boolean): WorkOrderStatusCounts {
   const params = new URL(url).searchParams;
-  const from = Date.parse(params.get('from') ?? '');
-  const to = Date.parse(params.get('to') ?? '');
-  const days = (to - from) / 86_400_000 + 1;
-  if (empty) {
-    return {
-      inProgress: 0,
-      completed: 0,
-      scheduled: 0,
-      awaitingParts: 0,
-      pending: 0,
-      qualityCheck: 0,
-      cancelled: 0,
-    };
-  }
-  if (days === 7) {
-    return {
-      inProgress: 2,
-      completed: 2,
-      scheduled: 1,
-      awaitingParts: 1,
-      pending: 1,
-      qualityCheck: 1,
-      cancelled: 0,
-    };
-  }
-  if (days === 90) {
-    return {
-      inProgress: 6,
-      completed: 42,
-      scheduled: 5,
-      awaitingParts: 4,
-      pending: 6,
-      qualityCheck: 4,
-      cancelled: 8,
-    };
-  }
-  return {
-    inProgress: 4,
-    completed: 7,
-    scheduled: 3,
-    awaitingParts: 3,
-    pending: 3,
-    qualityCheck: 3,
-    cancelled: 3,
+  const from = params.get('from');
+  const to = params.get('to');
+  const counts: WorkOrderStatusCounts = {
+    inProgress: 0,
+    completed: 0,
+    scheduled: 0,
+    awaitingParts: 0,
+    pending: 0,
+    qualityCheck: 0,
+    cancelled: 0,
   };
+  if (!empty) {
+    for (const order of createWorkOrders()) {
+      if (from && order.startDate < from) continue;
+      if (to && order.startDate > to) continue;
+      counts[order.status]++;
+    }
+  }
+  return counts;
 }
 
 export const dashboardHandlers = [
@@ -88,7 +62,9 @@ export const dashboardHandlers = [
     const scenario = getScenario();
     await delay(350);
     if (scenario === 'error') return new HttpResponse(null, { status: 503 });
-    return HttpResponse.json(scenario === 'empty' ? [] : recentWorkOrders);
+    return HttpResponse.json(
+      scenario === 'empty' ? [] : createWorkOrders().slice(0, 5),
+    );
   }),
   http.get('/api/dashboard/work-order-status', async ({ request }) => {
     const scenario = getScenario();
