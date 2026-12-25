@@ -25,6 +25,10 @@ export const emptyLine = (): OrderLine => ({
   unitPrice: 0,
 });
 
+function currentMechanic(order: WorkOrderDetails) {
+  return order.mechanicId ?? (order.mechanic ? 'name:' + order.mechanic : '');
+}
+
 export function initialValues(
   order: WorkOrderDetails,
   action: ManageOrderAction,
@@ -34,7 +38,7 @@ export function initialValues(
     vehicle: order.vehicle,
     registration: order.registration,
     service: order.service,
-    mechanic: order.mechanic ?? '',
+    mechanicId: currentMechanic(order),
     startDate: order.startDate,
     deadline: order.deadline ?? '',
     status: order.status,
@@ -57,7 +61,12 @@ export function toWorkOrderUpdate(
   values: EditOrderValues,
   order: WorkOrderDetails,
 ): WorkOrderUpdate {
-  const { status, mechanic, services, parts, note, ...details } = values;
+  const { status, mechanicId, services, parts, note, ...details } = values;
+  // An unchanged assignment can be a legacy name without a directory ID.
+  const assignment =
+    mechanicId === currentMechanic(order)
+      ? {}
+      : { mechanicId: mechanicId || null };
   switch (action) {
     case 'cancel':
       return { status: 'cancelled' };
@@ -66,7 +75,7 @@ export function toWorkOrderUpdate(
     case 'status':
       return { status };
     case 'assign':
-      return { mechanic: mechanic || null };
+      return assignment;
     case 'note':
       return { note: note.trim() };
     case 'service':
@@ -81,7 +90,7 @@ export function toWorkOrderUpdate(
         registration: details.registration.trim().toUpperCase(),
         service: details.service.trim(),
         description: details.description.trim(),
-        mechanic: mechanic || null,
+        ...assignment,
         deadline: details.deadline || null,
         status,
         services: cleanLines(services),

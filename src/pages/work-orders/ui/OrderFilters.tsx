@@ -1,13 +1,14 @@
 import { workOrderStatuses } from '@/entities/work-order';
 
 import type {
+  mechanicFilter,
   OrderFilter,
   OrderFilters as FilterValues,
 } from '../model/filters';
 
 type OrderFiltersProps = {
   filters: FilterValues;
-  mechanics: string[];
+  mechanics: ReturnType<typeof mechanicFilter>;
   onChange: (key: OrderFilter, value: string) => void;
 };
 
@@ -45,12 +46,14 @@ export function OrderFilters({
       </select>
       <select
         aria-label="Assigned mechanic filter"
-        value={filters.mechanic}
+        value={mechanics.value}
         onChange={(event) => onChange('mechanic', event.target.value)}
       >
         <option value="">All Mechanics</option>
-        {mechanics.map((name) => (
-          <option key={name}>{name}</option>
+        {mechanics.options.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
         ))}
       </select>
       <label>

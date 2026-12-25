@@ -49,6 +49,7 @@ function orderCounts(url: string, empty: boolean): WorkOrderStatusCounts {
   };
   if (!empty) {
     for (const order of getWorkOrders()) {
+      if (order.status === 'draft') continue;
       if (from && order.startDate < from) continue;
       if (to && order.startDate > to) continue;
       counts[order.status]++;
@@ -63,7 +64,11 @@ export const dashboardHandlers = [
     await delay(350);
     if (scenario === 'error') return new HttpResponse(null, { status: 503 });
     return HttpResponse.json(
-      scenario === 'empty' ? [] : getWorkOrders().slice(0, 5),
+      scenario === 'empty'
+        ? []
+        : getWorkOrders()
+            .filter((order) => order.status !== 'draft')
+            .slice(0, 5),
     );
   }),
   http.get('/api/dashboard/work-order-status', async ({ request }) => {

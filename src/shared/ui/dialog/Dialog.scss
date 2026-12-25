@@ -76,12 +76,31 @@ body:has(.dialog[open]) {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  &--compact {
+    width: min(32rem, calc(100vw - 3rem));
+    background: var(--color-surface);
+    border-radius: 0.75rem;
+    .dialog__heading {
+      padding: 1.25rem 1.25rem 0;
+      border: 0;
+      background: transparent;
+    }
+    .dialog__content {
+      padding: 1.25rem;
+    }
+  }
   @media (max-width: breakpoints.$sm) {
     width: calc(100vw - 1rem);
     max-height: calc(100dvh - 1rem);
     border-radius: 0.75rem;
     &__heading,
     &__content {
+      padding: 1rem;
+    }
+    &--compact .dialog__heading {
+      padding: 1rem 1rem 0;
+    }
+    &--compact .dialog__content {
       padding: 1rem;
     }
   }

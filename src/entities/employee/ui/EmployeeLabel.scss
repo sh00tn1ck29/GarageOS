@@ -1,0 +1,46 @@
+.employee-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+  > span {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--color-primary);
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  }
+}
+.employee-availability {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.1875rem 0.625rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  &::before {
+    content: '';
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  span {
+    color: color-mix(in srgb, currentColor 60%, var(--color-text-primary));
+    [data-theme='light'] & {
+      color: color-mix(in srgb, currentColor 45%, var(--color-text-primary));
+    }
+  }
+}

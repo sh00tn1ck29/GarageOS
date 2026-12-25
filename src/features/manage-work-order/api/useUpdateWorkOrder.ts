@@ -39,9 +39,13 @@ export function useUpdateWorkOrder(id: string) {
         orders?.map((order) => (order.id === updated.id ? updated : order)),
       );
       await Promise.all(
-        ['dashboard', 'vehicles', 'customers'].map((key) =>
-          client.invalidateQueries({ queryKey: [key] }),
-        ),
+        [
+          ['dashboard'],
+          ['vehicles'],
+          ['customers'],
+          ['employees'],
+          ['work-orders', 'employee'],
+        ].map((queryKey) => client.invalidateQueries({ queryKey })),
       );
     },
   });

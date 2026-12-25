@@ -8,11 +8,11 @@ import { Icon } from '../icon';
 type DialogProps = {
   id: string;
   title: string;
-  description: string;
+  description?: string;
   children: ReactNode;
   onClose: () => void;
   busy?: boolean;
-  size?: 'small' | 'medium' | 'large';
+  size?: 'small' | 'compact' | 'medium' | 'large';
 };
 
 export function Dialog({
@@ -40,7 +40,7 @@ export function Dialog({
       id={id}
       ref={dialogRef}
       aria-labelledby={id + '-title'}
-      aria-describedby={id + '-description'}
+      aria-describedby={description ? id + '-description' : undefined}
       aria-busy={busy}
       onCancel={(event) => {
         event.preventDefault();
@@ -52,7 +52,7 @@ export function Dialog({
           <h2 id={id + '-title'} ref={titleRef} tabIndex={-1}>
             {title}
           </h2>
-          <p id={id + '-description'}>{description}</p>
+          {description && <p id={id + '-description'}>{description}</p>}
         </div>
         <button
           className="dialog__close"

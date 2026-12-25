@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from 'react-router';
 import { CustomerDetailsPage } from '@/pages/customer-details';
 import { CustomersPage } from '@/pages/customers';
 import { DashboardPage } from '@/pages/dashboard';
+import { EmployeeDetailsPage } from '@/pages/employee-details';
 import { EmployeesPage } from '@/pages/employees';
 import { NewWorkOrderPage } from '@/pages/new-work-order';
 import { NotFoundPage } from '@/pages/not-found';
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
       { path: routePaths.vehicles, element: <VehiclesPage /> },
       { path: routePaths.vehicleDetails, element: <VehicleDetailsPage /> },
       { path: routePaths.employees, element: <EmployeesPage /> },
+      { path: routePaths.employeeDetails, element: <EmployeeDetailsPage /> },
       { path: routePaths.settings, element: <SettingsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

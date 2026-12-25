@@ -1,7 +1,14 @@
 import type { WorkOrderStatusKey } from '@/entities/work-order';
 import { workOrderStatuses } from '@/entities/work-order';
 
-export type WorkOrderStatusCounts = Record<WorkOrderStatusKey, number>;
+export type WorkOrderStatusCounts = Record<
+  Exclude<WorkOrderStatusKey, 'draft'>,
+  number
+>;
+
+const publishedStatuses = workOrderStatuses.filter(
+  (status) => status.key !== 'draft',
+);
 
 export type WorkOrderStatusProps = {
   range: { from: string; to: string };
@@ -13,7 +20,7 @@ export type WorkOrderStatusProps = {
 );
 
 export function getStatusItems(data: WorkOrderStatusCounts) {
-  return workOrderStatuses.map((status) => {
+  return publishedStatuses.map((status) => {
     const count = data[status.key];
     return {
       ...status,

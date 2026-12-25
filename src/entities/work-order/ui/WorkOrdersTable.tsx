@@ -12,6 +12,7 @@ import type {
 import { OrderRow } from './OrderRow';
 
 type WorkOrdersTableProps = {
+  label?: string;
   sort: OrderSort | null;
   onSortChange: (sort: OrderSort) => void;
 } & (
@@ -25,6 +26,7 @@ type WorkOrdersTableProps = {
 
 export function WorkOrdersTable({
   variant,
+  label,
   orders,
   sort,
   onSortChange,
@@ -52,7 +54,8 @@ export function WorkOrdersTable({
       <table
         className="work-orders-table__table"
         aria-label={
-          variant === 'recent' ? 'Recent work orders' : 'All work orders'
+          label ??
+          (variant === 'recent' ? 'Recent work orders' : 'All work orders')
         }
       >
         <thead>

@@ -30,5 +30,11 @@ export const headerPages = [
     parent: routePaths.customers,
   },
   { path: routePaths.employees, title: 'Employees', group: 'Management' },
+  {
+    path: routePaths.employeeDetails,
+    title: 'Employee Details',
+    group: 'Management',
+    parent: routePaths.employees,
+  },
   { path: routePaths.settings, title: 'Settings', group: 'Management' },
 ];

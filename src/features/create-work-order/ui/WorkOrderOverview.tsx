@@ -1,6 +1,8 @@
 import type { Control } from 'react-hook-form';
 import { useWatch } from 'react-hook-form';
 
+import { employeeName, useEmployees } from '@/entities/employee';
+
 import type { WorkOrderFormValues } from '../model/types';
 
 type WorkOrderOverviewProps = {
@@ -31,6 +33,8 @@ export function WorkOrderOverview({ control }: WorkOrderOverviewProps) {
     ],
   });
 
+  const { data } = useEmployees();
+  const technician = data?.find((row) => row.id === assignedTo);
   return (
     <aside className="work-order-form__aside" aria-label="Order overview">
       <div className="work-order-form__overview">
@@ -67,7 +71,7 @@ export function WorkOrderOverview({ control }: WorkOrderOverviewProps) {
           </div>
           <div>
             <dt>Technician</dt>
-            <dd>{assignedTo.trim() || 'Unassigned'}</dd>
+            <dd>{technician ? employeeName(technician) : 'Unassigned'}</dd>
           </div>
           <div>
             <dt>Scheduled</dt>

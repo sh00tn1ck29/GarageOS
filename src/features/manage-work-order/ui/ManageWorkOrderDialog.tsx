@@ -105,11 +105,11 @@ function OrderForm({
     >
       <fieldset disabled={pending} className="manage-order__fields">
         {action === 'edit' && (
-          <EditOrderFields form={form} mechanics={order.mechanics} />
+          <EditOrderFields form={form} mechanic={order.mechanic} />
         )}
         {action === 'status' && <StatusField form={form} />}
         {action === 'assign' && (
-          <MechanicField form={form} mechanics={order.mechanics} />
+          <MechanicField form={form} mechanic={order.mechanic} />
         )}
         {(action === 'part' || action === 'service') && (
           <LineFields

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useRef } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 
 type Props = {
   tabs: readonly (readonly [string, string])[];
@@ -9,14 +9,16 @@ type Props = {
 };
 export function RecordTabs({ tabs, active, children }: Props) {
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   function select(index: number) {
     const id = tabs[index]?.[0];
     if (!id) return;
     const next = new URLSearchParams(params);
-    if (id === 'overview') next.delete('tab');
+    if (id !== active) next.delete('page');
+    if (index === 0) next.delete('tab');
     else next.set('tab', id);
-    setParams(next, { replace: true, preventScrollReset: true });
+    setParams(next, { replace: true, preventScrollReset: true, state });
     tabRefs.current[index]?.focus();
   }
 

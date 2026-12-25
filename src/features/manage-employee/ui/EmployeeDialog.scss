@@ -1,0 +1,23 @@
+.record-form.employee-form {
+  gap: 1rem;
+  .form-field {
+    gap: 0.3125rem;
+    label > [aria-hidden] {
+      display: none;
+    }
+    label,
+    input,
+    select {
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    input,
+    select {
+      padding-block: 0.625rem;
+    }
+  }
+  .record-form__buttons {
+    gap: 0.5rem;
+    padding-top: 1rem;
+  }
+}

@@ -19,6 +19,42 @@ function normalize(value: string) {
   return value.toLocaleLowerCase('pl-PL').replace(/[\s#-]/g, '');
 }
 
+function mechanicKey(order: WorkOrderListItem) {
+  return (
+    order.mechanicId ??
+    (order.mechanic ? 'name:' + order.mechanic : 'Unassigned')
+  );
+}
+
+export function mechanicFilter(
+  orders: readonly WorkOrderListItem[],
+  selected: string,
+) {
+  const mechanics = new Map<string, string>();
+  for (const order of orders)
+    mechanics.set(mechanicKey(order), order.mechanic ?? 'Unassigned');
+
+  const counts = new Map<string, number>();
+  for (const name of mechanics.values())
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+
+  let value = selected;
+  const options = Array.from(mechanics, ([key, name]) => {
+    const duplicate = counts.get(name)! > 1;
+    if (!duplicate && selected === name) value = key;
+    const suffix = key.startsWith('name:') ? 'Not in directory' : key;
+    return { value: key, label: duplicate ? name + ' · ' + suffix : name };
+  }).sort((a, b) => a.label.localeCompare(b.label, 'pl-PL'));
+
+  // Old links can refer to several mechanics by the same name.
+  if (value && !mechanics.has(value))
+    options.unshift({
+      value,
+      label: counts.has(value) ? value + ' (all matches)' : value,
+    });
+  return { options, value };
+}
+
 export function filterWorkOrders(
   orders: readonly WorkOrderListItem[],
   filters: OrderFilters,
@@ -31,7 +67,8 @@ export function filterWorkOrders(
     if (status && order.status !== status.key) return false;
     if (
       filters.mechanic &&
-      (order.mechanic ?? 'Unassigned') !== filters.mechanic
+      mechanicKey(order) !== filters.mechanic &&
+      order.mechanic !== filters.mechanic
     )
       return false;
     if (filters.from && order.startDate < filters.from) return false;

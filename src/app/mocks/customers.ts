@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from 'msw';
 
 import type { Customer, CustomerRecord } from '@/entities/customer';
+import { isActiveOrder } from '@/entities/work-order';
 import { calendarDate } from '@/shared/lib/calendarDate';
 
 import {
@@ -28,9 +29,7 @@ function profile(row: CustomerRecord): Customer {
     ).length,
     orderCount: orders.length,
     completedCount: completed.length,
-    activeCount: orders.filter(
-      (order) => order.status !== 'completed' && order.status !== 'cancelled',
-    ).length,
+    activeCount: orders.filter((order) => isActiveOrder(order.status)).length,
     totalSpending:
       completed.reduce(
         (sum, order) => sum + Math.round(order.totalCost * 100),

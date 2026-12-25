@@ -8,5 +8,6 @@ export const routePaths = {
   vehicles: '/vehicles',
   vehicleDetails: '/vehicles/:id',
   employees: '/employees',
+  employeeDetails: '/employees/:id',
   settings: '/settings',
 } as const;

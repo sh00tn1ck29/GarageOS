@@ -1,5 +1,6 @@
 import { delay, http, HttpResponse } from 'msw';
 
+import { employeeName } from '@/entities/employee';
 import type {
   WorkOrderDetails,
   WorkOrderListItem,
@@ -13,18 +14,10 @@ import {
 import { calendarDate } from '@/shared/lib/calendarDate';
 
 import { getOwner } from './customerRecords';
+import { employees, initialTeam, legacyMechanicId } from './employeeRecords';
 import { records } from './vehicleRecords';
 import { orderVehicles as vehicles } from './vehicleSeeds';
 
-const mechanics = [
-  'Wojciech Lis',
-  'Daniel Czarnecki',
-  'Marek Bielecki',
-  'Filip Pawlak',
-  'Norbert Górski',
-  'Katarzyna Baran',
-  'Sebastian Rutkowski',
-];
 const services = [
   ['Engine diagnostics', 220],
   ['Brake replacement', 968],
@@ -39,46 +32,70 @@ const services = [
   ['Coolant flush', 385],
 ] as const;
 
-const statuses: WorkOrderStatusKey[] = [
-  'inProgress',
-  'completed',
-  'scheduled',
-  'awaitingParts',
-  'pending',
-  'qualityCheck',
-  'completed',
-  'cancelled',
-  'inProgress',
-  'scheduled',
-  'completed',
-  'pending',
-  'awaitingParts',
-  'completed',
-  'qualityCheck',
-  'cancelled',
-  'inProgress',
-  'scheduled',
-  'completed',
-  'pending',
-  'completed',
-  'qualityCheck',
-  'awaitingParts',
-  'inProgress',
-  'cancelled',
-  'completed',
+// Workshop assignments in order from WO-1050 to WO-1001.
+const assignments: [employeeNumber: number, status: WorkOrderStatusKey][] = [
+  [1, 'inProgress'],
+  [2, 'completed'],
+  [3, 'scheduled'],
+  [4, 'awaitingParts'],
+  [5, 'pending'],
+  [6, 'qualityCheck'],
+  [7, 'completed'],
+  [1, 'cancelled'],
+  [2, 'inProgress'],
+  [2, 'completed'],
+  // WO-1040 – WO-1031
+  [4, 'scheduled'],
+  [5, 'awaitingParts'],
+  [6, 'pending'],
+  [7, 'qualityCheck'],
+  [7, 'completed'],
+  [2, 'cancelled'],
+  [3, 'inProgress'],
+  [2, 'completed'],
+  [5, 'scheduled'],
+  [6, 'awaitingParts'],
+  // WO-1030 – WO-1021
+  [7, 'pending'],
+  [1, 'qualityCheck'],
+  [7, 'completed'],
+  [3, 'cancelled'],
+  [4, 'inProgress'],
+  [2, 'completed'],
+  [3, 'completed'],
+  [4, 'completed'],
+  [1, 'draft'],
+  [6, 'completed'],
+  // WO-1020 – WO-1011
+  [7, 'completed'],
+  [8, 'completed'],
+  [1, 'completed'],
+  [2, 'completed'],
+  [3, 'completed'],
+  [4, 'completed'],
+  [2, 'pending'],
+  [6, 'completed'],
+  [7, 'completed'],
+  [8, 'completed'],
+  // WO-1010 – WO-1001
+  [1, 'completed'],
+  [2, 'completed'],
+  [1, 'scheduled'],
+  [4, 'completed'],
+  [5, 'completed'],
+  [6, 'completed'],
+  [7, 'completed'],
+  [8, 'completed'],
+  [7, 'inProgress'],
+  [2, 'completed'],
 ];
 
 function createWorkOrders(today = new Date()): WorkOrderListItem[] {
-  return Array.from({ length: 50 }, (_, index) => {
+  return assignments.map(([employeeNumber, status], index) => {
     const [vehicle, registration, customer] =
       vehicles[index % vehicles.length]!;
+    const mechanic = initialTeam[employeeNumber - 1]!;
     const [service, totalCost] = services[index % services.length]!;
-    const status =
-      index < statuses.length
-        ? statuses[index]!
-        : index % 8 === 0
-          ? 'cancelled'
-          : 'completed';
     const age =
       index < 26 ? index + Math.floor(index / 8) : 30 + (index - 26) * 2;
     return {
@@ -89,7 +106,8 @@ function createWorkOrders(today = new Date()): WorkOrderListItem[] {
       service,
       totalCost,
       status,
-      mechanic: mechanics[index % mechanics.length] ?? null,
+      mechanic: employeeName(mechanic),
+      mechanicId: mechanic.id,
       startDate: calendarDate(today, -age),
       deadline: calendarDate(today, 2 - age),
     };
@@ -107,10 +125,11 @@ function createDetails(
     (vehicle) => vehicle[2] === vehicles[vehicleIndex]![2],
   );
   const completedOn = order.status === 'completed' ? order.startDate : null;
+  const initialStatus = order.status === 'draft' ? 'draft' : 'pending';
   const timeline: WorkOrderDetails['timeline'] = [
-    { status: 'pending', date: order.startDate },
+    { status: initialStatus, date: order.startDate },
   ];
-  if (order.status !== 'pending')
+  if (order.status !== initialStatus)
     timeline.push({ status: order.status, date: order.startDate });
   return {
     ...order,
@@ -135,7 +154,6 @@ function createDetails(
         date: order.startDate,
       },
     ],
-    mechanics,
   };
 }
 
@@ -164,6 +182,7 @@ function isOrder(value: unknown): value is WorkOrderListItem {
     isText(order.registration) &&
     isText(order.service) &&
     (order.mechanic === null || isText(order.mechanic)) &&
+    (order.mechanicId == null || isText(order.mechanicId)) &&
     workOrderStatuses.some(({ key }) => key === order.status) &&
     typeof order.totalCost === 'number' &&
     validPrice(order.totalCost) &&
@@ -223,10 +242,12 @@ function loadChanges() {
         if (!isOrder(row)) continue;
         const index = orders.findIndex((order) => order.id === row.id);
         if (index < 0) continue;
-        saved.set(
-          row.id,
-          isDetails(row) ? { ...row, mechanics } : createDetails(row, index),
-        );
+        const mechanicId =
+          row.mechanicId === undefined
+            ? legacyMechanicId(row.mechanic)
+            : row.mechanicId;
+        const details = isDetails(row) ? row : createDetails(row, index);
+        saved.set(row.id, { ...details, mechanicId });
       }
     }
   } catch {
@@ -240,7 +261,13 @@ const changes = loadChanges();
 function getOrder(id: unknown) {
   const order = orders.find((order) => order.id === id);
   if (!order) return undefined;
-  const current = changes.get(order.id) ?? order;
+  const stored = changes.get(order.id) ?? order;
+  const mechanic = stored.mechanicId
+    ? employees.get(stored.mechanicId)
+    : undefined;
+  const current = mechanic
+    ? { ...stored, mechanic: employeeName(mechanic) }
+    : stored;
   const owner = getOwner(current.customerId);
   const vehicle = records.get(current.vehicleId);
   if (!vehicle) return current;
@@ -282,6 +309,7 @@ export function getWorkOrders(
         totalCost,
         status,
         mechanic,
+        mechanicId,
         startDate,
         deadline,
       } = getOrder(order.id)!;
@@ -294,6 +322,7 @@ export function getWorkOrders(
         totalCost,
         status,
         mechanic,
+        mechanicId,
         startDate,
         deadline,
       };
@@ -309,7 +338,7 @@ const editable = new Set([
   'vehicle',
   'registration',
   'service',
-  'mechanic',
+  'mechanicId',
   'startDate',
   'deadline',
   'status',
@@ -324,6 +353,15 @@ const editable = new Set([
 function updateOrder(order: WorkOrderDetails, patch: Record<string, unknown>) {
   const { note, ...fields } = patch;
   const updated = { ...order, ...fields };
+  if ('mechanicId' in fields) {
+    if (fields.mechanicId === null) updated.mechanic = null;
+    else {
+      if (typeof fields.mechanicId !== 'string') return null;
+      const employee = employees.get(fields.mechanicId);
+      if (!employee) return null;
+      updated.mechanic = employeeName(employee);
+    }
+  }
   if (!isOrder(updated) || !isDetails(updated)) return null;
   if ('totalCost' in fields) {
     if (
@@ -355,10 +393,15 @@ export const workOrderHandlers = [
     const params = new URL(request.url).searchParams;
     const vehicleId = params.get('vehicleId') ?? undefined;
     const customerId = params.get('customerId') ?? undefined;
+    const employeeId = params.get('employeeId');
     await delay(350);
     if (scenario() === 'error') return new HttpResponse(null, { status: 503 });
     return HttpResponse.json(
-      scenario() === 'empty' ? [] : getWorkOrders(vehicleId, customerId),
+      scenario() === 'empty'
+        ? []
+        : getWorkOrders(vehicleId, customerId).filter(
+            (order) => !employeeId || order.mechanicId === employeeId,
+          ),
     );
   }),
   http.get('/api/work-orders/:id', async ({ params }) => {

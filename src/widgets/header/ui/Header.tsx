@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
 
 import { customerName, useCustomer } from '@/entities/customer';
+import { employeeName, useEmployee } from '@/entities/employee';
 import { useVehicle, vehicleName } from '@/entities/vehicle';
 import { ThemeToggle } from '@/features/toggle-theme';
 import { routePaths } from '@/shared/config/routes';
@@ -27,6 +28,8 @@ export function Header() {
   const { data: vehicle } = useVehicle(vehicleId ?? '');
   const customerId = matchPath(routePaths.customerDetails, pathname)?.params.id;
   const { data: customer } = useCustomer(customerId ?? '');
+  const employeeId = matchPath(routePaths.employeeDetails, pathname)?.params.id;
+  const { data: employee } = useEmployee(employeeId ?? '');
   const parent = headerPages.find(({ path }) => path === page?.parent);
   const searchDialog = useRef<HTMLDialogElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -83,13 +86,15 @@ export function Header() {
             <li className="header__breadcrumb-current">
               <Icon name="chevronRight" />
               <span aria-current="page">
-                {customer
-                  ? customerName(customer)
-                  : vehicle
-                    ? vehicleName(vehicle)
-                    : orderId
-                      ? '#' + orderId
-                      : (page?.title ?? 'Not Found')}
+                {employee
+                  ? employeeName(employee)
+                  : customer
+                    ? customerName(customer)
+                    : vehicle
+                      ? vehicleName(vehicle)
+                      : orderId
+                        ? '#' + orderId
+                        : (page?.title ?? 'Not Found')}
               </span>
             </li>
           </ol>

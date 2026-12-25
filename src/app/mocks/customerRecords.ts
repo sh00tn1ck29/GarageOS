@@ -1,6 +1,7 @@
 import type { CustomerRecord } from '@/entities/customer';
-import { customerName, validEmail, validPhone } from '@/entities/customer';
+import { customerName } from '@/entities/customer';
 import { calendarDate } from '@/shared/lib/calendarDate';
+import { validEmail, validPhone } from '@/shared/lib/contact';
 
 import { seedOwners } from './vehicleSeeds';
 

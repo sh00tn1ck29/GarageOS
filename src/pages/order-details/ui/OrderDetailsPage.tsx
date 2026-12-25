@@ -150,14 +150,24 @@ function Order({ order }: { order: WorkOrderDetails }) {
           <div>
             <dt>Assigned Mechanic</dt>
             <dd>
-              <button
-                type="button"
-                className="order-details__mechanic"
-                aria-haspopup="dialog"
-                onClick={() => setAction('assign')}
-              >
-                {order.mechanic ?? 'Unassigned'}
-              </button>
+              {order.mechanicId && order.mechanic ? (
+                <Link
+                  to={generatePath(routePaths.employeeDetails, {
+                    id: order.mechanicId,
+                  })}
+                >
+                  {order.mechanic}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className="order-details__mechanic"
+                  aria-haspopup="dialog"
+                  onClick={() => setAction('assign')}
+                >
+                  {order.mechanic ?? 'Unassigned'}
+                </button>
+              )}
             </dd>
           </div>
         </dl>

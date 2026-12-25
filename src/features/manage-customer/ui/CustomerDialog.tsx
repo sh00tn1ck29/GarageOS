@@ -1,7 +1,8 @@
 import { useForm } from 'react-hook-form';
 
 import type { Customer, CustomerFields } from '@/entities/customer';
-import { customerName, validEmail, validPhone } from '@/entities/customer';
+import { customerName } from '@/entities/customer';
+import { validEmail, validPhone } from '@/shared/lib/contact';
 import { Dialog } from '@/shared/ui/dialog';
 import { FormField } from '@/shared/ui/form-field';
 

@@ -12,7 +12,12 @@ import { Pagination } from '@/shared/ui/pagination';
 
 import { useWorkOrders } from '../api/useWorkOrders';
 import type { OrderFilter } from '../model/filters';
-import { filterKeys, filterWorkOrders, readFilters } from '../model/filters';
+import {
+  filterKeys,
+  filterWorkOrders,
+  mechanicFilter,
+  readFilters,
+} from '../model/filters';
 import { getOrderPage } from '../model/pagination';
 import { OrderFilters } from './OrderFilters';
 
@@ -29,9 +34,7 @@ export function WorkOrdersPage() {
   const invalidRange = filters.from && filters.to && filters.from > filters.to;
   const orders = filterWorkOrders(data, filters);
   const { rows, sort, pagination } = getOrderPage(orders, params);
-  const mechanics = Array.from(
-    new Set(data.map((order) => order.mechanic ?? 'Unassigned')),
-  ).sort((a, b) => a.localeCompare(b, 'pl-PL'));
+  const mechanics = mechanicFilter(data, filters.mechanic);
 
   function resetPage(next: URLSearchParams) {
     next.delete('page');

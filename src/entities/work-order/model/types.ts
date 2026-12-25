@@ -14,6 +14,7 @@ export type WorkOrderSummary = {
 export type WorkOrderListItem = WorkOrderSummary & {
   registration: string;
   mechanic: string | null;
+  mechanicId: string | null;
   startDate: string;
   deadline: string | null;
 };
@@ -32,7 +33,6 @@ export type WorkOrderDetails = WorkOrderListItem & {
   parts: OrderLine[];
   timeline: { status: WorkOrderStatusKey; date: string }[];
   notes: { text: string; date: string }[];
-  mechanics: string[];
 };
 
 export type WorkOrderUpdate = Partial<
@@ -41,7 +41,7 @@ export type WorkOrderUpdate = Partial<
     | 'customer'
     | 'vehicle'
     | 'registration'
-    | 'mechanic'
+    | 'mechanicId'
     | 'service'
     | 'startDate'
     | 'deadline'

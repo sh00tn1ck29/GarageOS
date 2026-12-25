@@ -50,6 +50,7 @@ src/
     vehicles/
     vehicle-details/
     employees/
+    employee-details/
     settings/
     not-found/
   widgets/{sidebar,header,workshop-statistics,revenue-chart,work-order-status,recent-work-orders}/
@@ -95,6 +96,7 @@ Both TypeScript and Vite resolve `@` to `src`. The local ESLint architecture rul
 | `/vehicles`        | Vehicles                 |
 | `/vehicles/:id`    | Vehicle Details          |
 | `/employees`       | Employees                |
+| `/employees/:id`   | Employee Details         |
 | `/settings`        | Settings                 |
 | `*`                | Not Found                |
 
@@ -188,11 +190,11 @@ The Dashboard passes `days` and `onPeriodChange` to `RevenueChart`. The selectio
 
 ## Work Orders
 
-`GET /api/work-orders` returns the full list in newest-first order. Each `WorkOrderListItem` extends the summary with `registration`, `mechanic`, `startDate` and `deadline`. Dates are local calendar dates in `YYYY-MM-DD` format. A mechanic or deadline can be null.
+`GET /api/work-orders` returns the full list in newest-first order. Each `WorkOrderListItem` extends the summary with `registration`, `mechanicId`, `mechanic`, `startDate` and `deadline`. Dates are local calendar dates in `YYYY-MM-DD` format. A mechanic or deadline can be null.
 
 The shared `WorkOrdersTable` in `entities/work-order` renders both the Dashboard preview and the full table. Work Orders filters and sorts the entire list locally before displaying ten orders per page. Previous and Next update the `page` URL parameter. Changing filters or sorting returns to page one. The Dashboard preview remains limited to five orders.
 
-The URL stores the sort column in `sort` and the direction in `direction` (`asc` or `desc`). Use `q` for an order ID, customer, vehicle or registration, `status` for the status label, `mechanic` for an assigned name, and `from` and `to` for inclusive start dates. Clear Filters removes all five filters.
+The URL stores the sort column in `sort` and the direction in `direction` (`asc` or `desc`). Use `q` for an order ID, customer, vehicle or registration, `status` for the status label, `mechanic` for an employee ID or `Unassigned`, and `from` and `to` for inclusive start dates. Older links using a mechanic's name still work. Clear Filters removes all five filters.
 
 View Details opens the existing order route. Edit Order updates customer, vehicle, service, mechanic, cost and dates. Change Status updates the status or reopens a cancelled order. Cancel Order requires confirmation and keeps the row in the list.
 
@@ -206,11 +208,19 @@ The directory at `/customers` supports name, phone, email and customer code sear
 
 MSW exposes `GET /api/customers`, `POST /api/customers`, and `GET`, `PATCH` and `DELETE` on `/api/customers/:id`. The profile uses `GET /api/work-orders?customerId=:id` for service history. Customers with linked orders or vehicles cannot be deleted. Customer changes are stored under `garageos.mock.customers.v1` in local storage when available. Use fictional contact information for demos.
 
+## Employees
+
+At `/employees`, search by name, specialization, phone or email and filter by availability. The URL keeps the filters, sort order and page. Select a name to open the profile or a count to open the corresponding list of work orders. The Completed Repairs tab uses `?tab=completed`. Draft and cancelled orders are excluded from both counts.
+
+Add Employee and Edit Employee save contact details, specialization and availability. Work orders reference the employee ID, so renaming a mechanic preserves their assignments. Use Assign Mechanic on a work order to change or clear an assignment.
+
+MSW provides `GET` and `POST /api/employees`, `GET` and `PATCH /api/employees/:id` and `GET /api/work-orders?employeeId=:id`. Employee records persist under `garageos.mock.employees.v1` when local storage is available. Use fictional contact information. Open `/employees?mock=empty`, `/employees?mock=error` or `/employees?mock=save-error` to test the empty, retry and failed save states.
+
 ## New work order form
 
 `NewWorkOrderButton` from `features/create-work-order` uses the shared `Dialog` on both Dashboard and Work Orders. Native modal behavior traps focus and makes the background inert. Escape, the close button, and Cancel dismiss the dialog, restore focus to the trigger, and reset the form for its next opening. The dialog scrolls independently while background scrolling is blocked. The page at `/work-orders/new` composes the form without a submit callback. Its Check details action validates inputs and confirms that the details are ready without saving an order or changing the order list.
 
-The form covers customer contact details, vehicle identification and mileage, service title and description, priority, an optional technician name, scheduled and due dates, and internal notes. The overview updates as the user types. Technician assignment is currently a free-text field; there is no employee directory or seeded data.
+The form covers customer contact details, vehicle identification and mileage, service title and description, priority, an optional technician, scheduled and due dates, and internal notes. The technician selector shows the team's specializations and availability. The form stores the selected employee ID in `assignedTo` and displays the employee's name in the overview.
 
 React Hook Form uses the resolver in `model/validation.ts` to check required fields, phone and email formats, a 17-character VIN, whole non-negative mileage, valid calendar dates, and due-date ordering. Invalid submission focuses the first failing field. Inputs have accessible labels and associated error messages. The overview uses `useWatch` to subscribe to the fields it displays.
 

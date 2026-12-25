@@ -76,7 +76,7 @@ export function VehicleDirectory({ ownerId }: { ownerId?: string }) {
           {ownerId && addButton}
         </h2>
         {!ownerId && (
-          <div className="vehicle-directory__filters">
+          <div className="directory__filters">
             <input
               type="search"
               aria-label={searchLabel}

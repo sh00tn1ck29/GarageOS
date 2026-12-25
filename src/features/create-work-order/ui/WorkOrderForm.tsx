@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router';
 
+import { EmployeeSelect } from '@/entities/employee';
 import type { Vehicle } from '@/entities/vehicle';
 import { vehicleName } from '@/entities/vehicle';
 import { routePaths } from '@/shared/config/routes';
@@ -243,12 +244,10 @@ export function WorkOrderForm({
                 <option value="urgent">Urgent</option>
               </select>
             </div>
-            <FormField
-              {...input('assignedTo')}
+            <EmployeeSelect
+              id={id + '-assignedTo'}
               label="Assigned technician"
-              placeholder="Leave unassigned"
-              maxLength={120}
-              autoComplete="off"
+              {...register('assignedTo')}
             />
             <FormField
               {...input('scheduledDate')}

@@ -4,7 +4,7 @@ import { Icon } from '../icon';
 
 type Props = {
   label: string;
-  columns: readonly (readonly [string, string])[];
+  columns: readonly (readonly [string, string, boolean?])[];
   sort?: string;
   descending: boolean;
   change: (sort: { sort: string; direction: string }) => void;
@@ -29,7 +29,7 @@ export function DirectoryTable({
       <table aria-label={label}>
         <thead>
           <tr>
-            {columns.map(([key, label]) => (
+            {columns.map(([key, label, sortable = true]) => (
               <th
                 key={key}
                 scope="col"
@@ -41,22 +41,30 @@ export function DirectoryTable({
                     : undefined
                 }
               >
-                <button
-                  type="button"
-                  onClick={() =>
-                    change({
-                      sort: key,
-                      direction: sort === key && !descending ? 'desc' : 'asc',
-                    })
-                  }
-                >
-                  {label}
-                  <Icon
-                    name={
-                      sort !== key ? 'sort' : descending ? 'sortDown' : 'sortUp'
+                {sortable ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      change({
+                        sort: key,
+                        direction: sort === key && !descending ? 'desc' : 'asc',
+                      })
                     }
-                  />
-                </button>
+                  >
+                    {label}
+                    <Icon
+                      name={
+                        sort !== key
+                          ? 'sort'
+                          : descending
+                            ? 'sortDown'
+                            : 'sortUp'
+                      }
+                    />
+                  </button>
+                ) : (
+                  label
+                )}
               </th>
             ))}
             <th scope="col">Actions</th>

@@ -1,5 +1,6 @@
 import type { UseFormReturn } from 'react-hook-form';
 
+import { EmployeeSelect } from '@/entities/employee';
 import { workOrderStatuses } from '@/entities/work-order';
 import { FormField } from '@/shared/ui/form-field';
 
@@ -8,10 +9,10 @@ import { Estimate, OrderLines } from './OrderLines';
 
 type EditOrderFieldsProps = {
   form: UseFormReturn<EditOrderValues>;
-  mechanics: string[];
+  mechanic: string | null;
 };
 
-export function EditOrderFields({ form, mechanics }: EditOrderFieldsProps) {
+export function EditOrderFields({ form, mechanic }: EditOrderFieldsProps) {
   const {
     register,
     formState: { errors },
@@ -40,7 +41,7 @@ export function EditOrderFields({ form, mechanics }: EditOrderFieldsProps) {
     <div className="manage-order__editor">
       <div className="manage-order__grid">
         {textField('customer', 'Customer')}
-        <MechanicField form={form} mechanics={mechanics} />
+        <MechanicField form={form} mechanic={mechanic} />
         {textField('vehicle', 'Vehicle')}
         {textField('registration', 'Registration')}
         {textField('service', 'Service')}
@@ -95,31 +96,26 @@ export function EditOrderFields({ form, mechanics }: EditOrderFieldsProps) {
   );
 }
 
-export function MechanicField({ form, mechanics }: EditOrderFieldsProps) {
-  const { register } = form;
+export function MechanicField({ form, mechanic }: EditOrderFieldsProps) {
+  const id = form.formState.defaultValues?.mechanicId;
   return (
-    <div className="form-field">
-      <label htmlFor="edit-mechanic">Assigned mechanic</label>
-      <select id="edit-mechanic" {...register('mechanic')}>
-        <option value="">Unassigned</option>
-        {mechanics
-          .filter((name) => name !== 'Unassigned')
-          .map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-      </select>
-    </div>
+    <EmployeeSelect
+      id="edit-mechanic"
+      label="Assigned mechanic"
+      current={id && mechanic ? { id, name: mechanic } : undefined}
+      {...form.register('mechanicId')}
+    />
   );
 }
 
 export function StatusField({ form }: Pick<EditOrderFieldsProps, 'form'>) {
-  const cancelled = form.formState.defaultValues?.status === 'cancelled';
+  const current = form.formState.defaultValues?.status;
   return (
     <div className="form-field">
       <label htmlFor="order-status">Order status</label>
       <select id="order-status" {...form.register('status')}>
         {workOrderStatuses.map(({ key, label }) =>
-          key !== 'cancelled' || cancelled ? (
+          (key !== 'cancelled' && key !== 'draft') || key === current ? (
             <option key={key} value={key} disabled={key === 'cancelled'}>
               {label}
             </option>
