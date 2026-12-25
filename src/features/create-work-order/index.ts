@@ -1,4 +1,5 @@
 export type { WorkOrderFormValues } from './model/types';
+export { CustomerOrderDialog } from './ui/CustomerOrderDialog';
 export { NewWorkOrderButton } from './ui/NewWorkOrderButton';
-export { WorkOrderDialog } from './ui/WorkOrderDialog';
+export { VehicleOrderDialog } from './ui/VehicleOrderDialog';
 export { WorkOrderForm } from './ui/WorkOrderForm';

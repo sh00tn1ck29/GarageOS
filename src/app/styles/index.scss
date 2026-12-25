@@ -3,3 +3,7 @@
 @use 'reset';
 @use 'themes';
 @use 'global';
+@use '@/shared/styles/records';
+@use '@/shared/styles/profiles';
+@use '@/shared/styles/directory';
+@use '@/shared/styles/record-form';

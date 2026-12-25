@@ -4,15 +4,23 @@ import { Icon } from '@/shared/ui/icon';
 
 import type { OrderColumn, OrderSort } from '../model/table';
 import { columns, labels } from '../model/table';
-import type { WorkOrderListItem, WorkOrderSummary } from '../model/types';
+import type {
+  WorkOrderAction,
+  WorkOrderListItem,
+  WorkOrderSummary,
+} from '../model/types';
 import { OrderRow } from './OrderRow';
 
 type WorkOrdersTableProps = {
   sort: OrderSort | null;
   onSortChange: (sort: OrderSort) => void;
 } & (
-  | { variant: 'recent'; orders: readonly WorkOrderSummary[] }
-  | { variant: 'full'; orders: readonly WorkOrderListItem[] }
+  | { variant: 'recent'; orders: readonly WorkOrderSummary[]; onAction?: never }
+  | {
+      variant: 'full';
+      orders: readonly WorkOrderListItem[];
+      onAction: (id: string, action: WorkOrderAction) => void;
+    }
 );
 
 export function WorkOrdersTable({
@@ -20,6 +28,7 @@ export function WorkOrdersTable({
   orders,
   sort,
   onSortChange,
+  onAction,
 }: WorkOrdersTableProps) {
   const fields = columns[variant];
 
@@ -74,7 +83,12 @@ export function WorkOrdersTable({
         </thead>
         <tbody>
           {orders.map((order) => (
-            <OrderRow key={order.id} order={order} variant={variant} />
+            <OrderRow
+              key={order.id}
+              order={order}
+              variant={variant}
+              onAction={onAction}
+            />
           ))}
         </tbody>
       </table>

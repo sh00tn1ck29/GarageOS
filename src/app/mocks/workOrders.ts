@@ -1,26 +1,20 @@
 import { delay, http, HttpResponse } from 'msw';
 
 import type {
+  WorkOrderDetails,
   WorkOrderListItem,
   WorkOrderStatusKey,
 } from '@/entities/work-order';
+import {
+  orderCosts,
+  validPrice,
+  workOrderStatuses,
+} from '@/entities/work-order';
 import { calendarDate } from '@/shared/lib/calendarDate';
 
-const vehicles = [
-  ['Honda Civic', 'WA 46021', 'Jakub Kowalski'],
-  ['Volkswagen Passat', 'WPI 46428', 'Maria Jankowska'],
-  ['BMW 320i', 'WPR 46835', 'Bartosz Nowicki'],
-  ['Audi Q3', 'WX 47242', 'Hanna Dąbrowska'],
-  ['Lexus NX 300h', 'WE 46354', 'Hanna Dąbrowska'],
-  ['Honda Civic', 'WA 46761', 'Kamil Jabłoński'],
-  ['Volkswagen Passat', 'WPI 47168', 'Julia Szymańska'],
-  ['Škoda Octavia', 'WD 85139', 'Tomasz Adamczyk'],
-  ['Toyota Corolla', 'WZ 36571', 'Ewa Wójcik'],
-  ['Volvo XC60', 'WI 12867', 'Piotr Zieliński'],
-  ['Mazda CX-5', 'WU 28014', 'Zofia Mazur'],
-  ['Ford Focus', 'WE 37192', 'Adam Lewandowski'],
-  ['Kia Sportage', 'WW 34721', 'Anna Nowak'],
-] as const;
+import { getOwner } from './customerRecords';
+import { records } from './vehicleRecords';
+import { orderVehicles as vehicles } from './vehicleSeeds';
 
 const mechanics = [
   'Wojciech Lis',
@@ -74,7 +68,7 @@ const statuses: WorkOrderStatusKey[] = [
   'completed',
 ];
 
-export function createWorkOrders(today = new Date()): WorkOrderListItem[] {
+function createWorkOrders(today = new Date()): WorkOrderListItem[] {
   return Array.from({ length: 50 }, (_, index) => {
     const [vehicle, registration, customer] =
       vehicles[index % vehicles.length]!;
@@ -102,11 +96,317 @@ export function createWorkOrders(today = new Date()): WorkOrderListItem[] {
   });
 }
 
+const storageKey = 'garageos.mock.work-orders.v1';
+
+function createDetails(
+  order: WorkOrderListItem,
+  index: number,
+): WorkOrderDetails {
+  const vehicleIndex = index % vehicles.length;
+  const customerIndex = vehicles.findIndex(
+    (vehicle) => vehicle[2] === vehicles[vehicleIndex]![2],
+  );
+  const completedOn = order.status === 'completed' ? order.startDate : null;
+  const timeline: WorkOrderDetails['timeline'] = [
+    { status: 'pending', date: order.startDate },
+  ];
+  if (order.status !== 'pending')
+    timeline.push({ status: order.status, date: order.startDate });
+  return {
+    ...order,
+    customerId: 'C-' + (100 + customerIndex),
+    vehicleId: 'V-' + (100 + vehicleIndex),
+    phone: '+48 000 240 ' + (310 + customerIndex),
+    priority: index % 7 === 0 ? 'urgent' : index % 3 === 0 ? 'high' : 'normal',
+    description:
+      'Customer requested ' +
+      order.service.toLowerCase() +
+      '. Confirm the estimate before additional repairs.',
+    completedOn,
+    paymentDate: completedOn,
+    services: [
+      { name: order.service, quantity: 1, unitPrice: order.totalCost },
+    ],
+    parts: [],
+    timeline,
+    notes: [
+      {
+        text: 'Vehicle condition documented at check-in.',
+        date: order.startDate,
+      },
+    ],
+    mechanics,
+  };
+}
+
+const orders = createWorkOrders().map(createDetails);
+
+function isDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value))
+    return false;
+  const date = new Date(value);
+  return (
+    Number.isFinite(date.getTime()) && date.toISOString().startsWith(value)
+  );
+}
+
+function isText(value: unknown) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isOrder(value: unknown): value is WorkOrderListItem {
+  if (!value || typeof value !== 'object') return false;
+  const order = value as Partial<WorkOrderListItem>;
+  return (
+    isText(order.id) &&
+    isText(order.customer) &&
+    isText(order.vehicle) &&
+    isText(order.registration) &&
+    isText(order.service) &&
+    (order.mechanic === null || isText(order.mechanic)) &&
+    workOrderStatuses.some(({ key }) => key === order.status) &&
+    typeof order.totalCost === 'number' &&
+    validPrice(order.totalCost) &&
+    isDate(order.startDate) &&
+    (order.deadline === null ||
+      (isDate(order.deadline) && order.deadline >= order.startDate))
+  );
+}
+
+function isLines(value: unknown) {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        item &&
+        isText(item.name) &&
+        Number.isSafeInteger(item.quantity) &&
+        item.quantity > 0 &&
+        typeof item.unitPrice === 'number' &&
+        validPrice(item.unitPrice),
+    )
+  );
+}
+
+function isDetails(value: WorkOrderListItem): value is WorkOrderDetails {
+  const order = value as WorkOrderDetails;
+  return (
+    isLines(order.services) &&
+    isLines(order.parts) &&
+    typeof order.description === 'string' &&
+    ['normal', 'high', 'urgent'].includes(order.priority) &&
+    Array.isArray(order.notes) &&
+    order.notes.every(
+      (note) => note && isText(note.text) && isDate(note.date),
+    ) &&
+    Array.isArray(order.timeline) &&
+    order.timeline.every(
+      (entry) =>
+        entry &&
+        isDate(entry.date) &&
+        workOrderStatuses.some(({ key }) => key === entry.status),
+    ) &&
+    (order.completedOn === null || isDate(order.completedOn)) &&
+    (order.paymentDate === null || isDate(order.paymentDate)) &&
+    isText(order.customerId) &&
+    isText(order.vehicleId) &&
+    isText(order.phone)
+  );
+}
+
+function loadChanges() {
+  const saved = new Map<string, WorkOrderDetails>();
+  try {
+    const data: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+    if (Array.isArray(data)) {
+      for (const row of data) {
+        if (!isOrder(row)) continue;
+        const index = orders.findIndex((order) => order.id === row.id);
+        if (index < 0) continue;
+        saved.set(
+          row.id,
+          isDetails(row) ? { ...row, mechanics } : createDetails(row, index),
+        );
+      }
+    }
+  } catch {
+    return saved;
+  }
+  return saved;
+}
+
+const changes = loadChanges();
+
+function getOrder(id: unknown) {
+  const order = orders.find((order) => order.id === id);
+  if (!order) return undefined;
+  const current = changes.get(order.id) ?? order;
+  const owner = getOwner(current.customerId);
+  const vehicle = records.get(current.vehicleId);
+  if (!vehicle) return current;
+  return {
+    ...current,
+    customer:
+      owner && current.customer === order.customer
+        ? owner.name
+        : current.customer,
+    phone: owner?.phone ?? current.phone,
+    vehicle:
+      current.vehicle === order.vehicle
+        ? vehicle.make + ' ' + vehicle.model
+        : current.vehicle,
+    registration:
+      current.registration === order.registration
+        ? vehicle.registration
+        : current.registration,
+  };
+}
+
+export function getWorkOrders(
+  vehicleId?: string,
+  customerId?: string,
+): WorkOrderListItem[] {
+  return orders
+    .filter(
+      (order) =>
+        (!vehicleId || order.vehicleId === vehicleId) &&
+        (!customerId || order.customerId === customerId),
+    )
+    .map((order) => {
+      const {
+        id,
+        customer,
+        vehicle,
+        registration,
+        service,
+        totalCost,
+        status,
+        mechanic,
+        startDate,
+        deadline,
+      } = getOrder(order.id)!;
+      return {
+        id,
+        customer,
+        vehicle,
+        registration,
+        service,
+        totalCost,
+        status,
+        mechanic,
+        startDate,
+        deadline,
+      };
+    });
+}
+
+function scenario() {
+  return new URLSearchParams(window.location.search).get('mock');
+}
+
+const editable = new Set([
+  'customer',
+  'vehicle',
+  'registration',
+  'service',
+  'mechanic',
+  'startDate',
+  'deadline',
+  'status',
+  'priority',
+  'description',
+  'services',
+  'parts',
+  'note',
+  'totalCost',
+]);
+
+function updateOrder(order: WorkOrderDetails, patch: Record<string, unknown>) {
+  const { note, ...fields } = patch;
+  const updated = { ...order, ...fields };
+  if (!isOrder(updated) || !isDetails(updated)) return null;
+  if ('totalCost' in fields) {
+    if (
+      updated.services.length !== 1 ||
+      updated.services[0]?.quantity !== 1 ||
+      updated.parts.length
+    )
+      return null;
+    updated.services = [
+      { name: updated.service, quantity: 1, unitPrice: updated.totalCost },
+    ];
+  }
+  updated.totalCost = orderCosts(updated.services, updated.parts).total;
+  if (!validPrice(updated.totalCost)) return null;
+  const date = calendarDate(new Date());
+  if (note !== undefined) {
+    if (typeof note !== 'string' || !note.trim()) return null;
+    updated.notes = [...order.notes, { text: note.trim(), date }];
+  }
+  if (updated.status !== order.status) {
+    updated.timeline = [...order.timeline, { status: updated.status, date }];
+    updated.completedOn = updated.status === 'completed' ? date : null;
+  }
+  return updated;
+}
+
 export const workOrderHandlers = [
-  http.get('/api/work-orders', async () => {
-    const scenario = new URLSearchParams(window.location.search).get('mock');
+  http.get('/api/work-orders', async ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    const vehicleId = params.get('vehicleId') ?? undefined;
+    const customerId = params.get('customerId') ?? undefined;
     await delay(350);
-    if (scenario === 'error') return new HttpResponse(null, { status: 503 });
-    return HttpResponse.json(scenario === 'empty' ? [] : createWorkOrders());
+    if (scenario() === 'error') return new HttpResponse(null, { status: 503 });
+    return HttpResponse.json(
+      scenario() === 'empty' ? [] : getWorkOrders(vehicleId, customerId),
+    );
+  }),
+  http.get('/api/work-orders/:id', async ({ params }) => {
+    await delay(250);
+    if (scenario() === 'error') return new HttpResponse(null, { status: 503 });
+    const order = getOrder(params.id);
+    if (!order || scenario() === 'empty')
+      return new HttpResponse(null, { status: 404 });
+    return HttpResponse.json(order);
+  }),
+  http.patch('/api/work-orders/:id', async ({ request, params }) => {
+    await delay(300);
+    if (scenario() === 'error' || scenario() === 'save-error')
+      return new HttpResponse(null, { status: 503 });
+    const order = getOrder(params.id);
+    if (!order || scenario() === 'empty')
+      return new HttpResponse(null, { status: 404 });
+    const patch = await request.json().catch(() => null);
+    if (
+      !patch ||
+      typeof patch !== 'object' ||
+      Array.isArray(patch) ||
+      !Object.keys(patch).length ||
+      Object.keys(patch).some((key) => !editable.has(key))
+    )
+      return new HttpResponse(null, { status: 400 });
+    const updated = updateOrder(order, patch);
+    if (!updated) return new HttpResponse(null, { status: 422 });
+    const previous =
+      changes.get(order.id) ?? orders.find((item) => item.id === order.id)!;
+    changes.set(order.id, {
+      ...updated,
+      customer:
+        updated.customer === order.customer
+          ? previous.customer
+          : updated.customer,
+      vehicle:
+        updated.vehicle === order.vehicle ? previous.vehicle : updated.vehicle,
+      registration:
+        updated.registration === order.registration
+          ? previous.registration
+          : updated.registration,
+    });
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([...changes.values()]));
+    } catch {
+      return HttpResponse.json(updated);
+    }
+    return HttpResponse.json(updated);
   }),
 ];

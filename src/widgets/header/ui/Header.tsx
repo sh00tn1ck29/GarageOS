@@ -3,6 +3,8 @@ import './Header.scss';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
 
+import { customerName, useCustomer } from '@/entities/customer';
+import { useVehicle, vehicleName } from '@/entities/vehicle';
 import { ThemeToggle } from '@/features/toggle-theme';
 import { routePaths } from '@/shared/config/routes';
 import { useUiStore } from '@/shared/model/useUiStore';
@@ -17,6 +19,14 @@ export function Header() {
   const page = headerPages.find(({ path }) =>
     matchPath({ path, end: true }, pathname),
   );
+  const orderId =
+    page?.path === routePaths.orderDetails
+      ? matchPath(routePaths.orderDetails, pathname)?.params.id
+      : undefined;
+  const vehicleId = matchPath(routePaths.vehicleDetails, pathname)?.params.id;
+  const { data: vehicle } = useVehicle(vehicleId ?? '');
+  const customerId = matchPath(routePaths.customerDetails, pathname)?.params.id;
+  const { data: customer } = useCustomer(customerId ?? '');
   const parent = headerPages.find(({ path }) => path === page?.parent);
   const searchDialog = useRef<HTMLDialogElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -72,7 +82,15 @@ export function Header() {
             )}
             <li className="header__breadcrumb-current">
               <Icon name="chevronRight" />
-              <span aria-current="page">{page?.title ?? 'Not Found'}</span>
+              <span aria-current="page">
+                {customer
+                  ? customerName(customer)
+                  : vehicle
+                    ? vehicleName(vehicle)
+                    : orderId
+                      ? '#' + orderId
+                      : (page?.title ?? 'Not Found')}
+              </span>
             </li>
           </ol>
         </nav>

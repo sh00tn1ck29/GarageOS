@@ -5,7 +5,7 @@ import type { DailyRevenue } from '@/widgets/revenue-chart';
 import type { WorkOrderStatusCounts } from '@/widgets/work-order-status';
 import type { WorkshopStatisticsData } from '@/widgets/workshop-statistics';
 
-import { createWorkOrders } from './workOrders';
+import { getWorkOrders } from './workOrders';
 
 function getScenario() {
   return new URLSearchParams(window.location.search).get('mock');
@@ -48,7 +48,7 @@ function orderCounts(url: string, empty: boolean): WorkOrderStatusCounts {
     cancelled: 0,
   };
   if (!empty) {
-    for (const order of createWorkOrders()) {
+    for (const order of getWorkOrders()) {
       if (from && order.startDate < from) continue;
       if (to && order.startDate > to) continue;
       counts[order.status]++;
@@ -63,7 +63,7 @@ export const dashboardHandlers = [
     await delay(350);
     if (scenario === 'error') return new HttpResponse(null, { status: 503 });
     return HttpResponse.json(
-      scenario === 'empty' ? [] : createWorkOrders().slice(0, 5),
+      scenario === 'empty' ? [] : getWorkOrders().slice(0, 5),
     );
   }),
   http.get('/api/dashboard/work-order-status', async ({ request }) => {

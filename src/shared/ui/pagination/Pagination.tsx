@@ -1,4 +1,7 @@
-type OrderPaginationProps = {
+import './Pagination.scss';
+
+type PaginationProps = {
+  label: string;
   page: number;
   pageCount: number;
   start: number;
@@ -7,23 +10,21 @@ type OrderPaginationProps = {
   onPageChange: (page: number) => void;
 };
 
-export function OrderPagination({
+export function Pagination({
+  label,
   page,
   pageCount,
   start,
   end,
   total,
   onPageChange,
-}: OrderPaginationProps) {
+}: PaginationProps) {
   return (
-    <nav
-      className="work-orders-page__pagination"
-      aria-label="Work order pagination"
-    >
+    <nav className="pagination" aria-label={label}>
       <span aria-live="polite" aria-atomic="true">
         {start}–{end} of {total}
       </span>
-      <div className="work-orders-page__controls">
+      <div className="pagination__controls">
         <button
           type="button"
           disabled={page === 1}

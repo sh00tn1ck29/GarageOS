@@ -1,3 +1,5 @@
+import { VehicleDirectory } from '@/widgets/vehicle-directory';
+
 export function VehiclesPage() {
-  return <h1>Vehicles</h1>;
+  return <VehicleDirectory />;
 }

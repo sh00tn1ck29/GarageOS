@@ -1,0 +1,102 @@
+@use 'mixins';
+.record-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  h1 {
+    letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
+  }
+  p {
+    color: var(--color-text-secondary);
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+  }
+}
+.record-button {
+  @include mixins.focus-ring;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  &:hover:enabled {
+    background: var(--color-hover);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  &--primary {
+    background: var(--color-primary);
+    color: #18181b;
+    border-color: transparent;
+    &:hover:enabled {
+      background: var(--color-primary-hover);
+    }
+  }
+  &--danger {
+    background: #c62828;
+    color: white;
+    border-color: transparent;
+    &:hover:enabled {
+      background: #ac2020;
+    }
+  }
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+.record-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  min-width: 0;
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+  h2 span {
+    background: var(--color-surface-elevated);
+    color: var(--color-text-secondary);
+    border-radius: 1rem;
+    padding: 0.125rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+  a {
+    @include mixins.focus-ring;
+    text-decoration: none;
+    font-weight: 600;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+.record-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 2.5rem 1rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}

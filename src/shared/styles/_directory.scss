@@ -1,0 +1,129 @@
+@use '@/shared/styles/breakpoints';
+@use '@/shared/styles/mixins';
+
+.directory {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  font-size: 0.875rem;
+  .record-panel > h2 {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+  &__table {
+    @include mixins.focus-ring;
+    overflow-x: auto;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+      text-align: left;
+    }
+    th,
+    td {
+      font-weight: 400;
+      padding: 0 1.25rem;
+      border-top: 1px solid var(--color-border);
+      &:last-child {
+        text-align: center;
+      }
+    }
+    button {
+      @include mixins.focus-ring;
+      display: inline-flex;
+      align-items: center;
+      padding: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+    }
+    thead {
+      background: color-mix(
+        in srgb,
+        var(--color-surface-elevated) 55%,
+        var(--color-surface)
+      );
+      button {
+        min-height: 2.75rem;
+        &:hover {
+          color: var(--color-text-primary);
+        }
+      }
+      svg {
+        width: 0.875rem;
+        height: 0.875rem;
+      }
+      [aria-sort] {
+        color: var(--color-text-primary);
+        svg {
+          color: var(--color-primary);
+        }
+      }
+    }
+    tbody tr {
+      height: 3.5625rem;
+      &:hover {
+        background: var(--color-hover);
+      }
+    }
+    .directory__trigger {
+      justify-content: center;
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 0.5rem;
+      &:hover,
+      &:has(+ :popover-open) {
+        background: var(--color-surface-elevated);
+        color: var(--color-text-primary);
+      }
+    }
+    @media (max-width: 88rem) {
+      th,
+      td {
+        padding: 0 0.75rem;
+      }
+    }
+  }
+  &__menu {
+    padding: 0.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+    background: var(--color-surface-elevated);
+    box-shadow: 0 0.5rem 1.5rem #0003;
+    @supports (position-area: bottom) {
+      inset: auto;
+      margin: 0.25rem 0;
+      position-area: bottom span-left;
+      position-try-fallbacks: flip-block;
+      justify-self: end;
+    }
+    button,
+    a {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      padding: 0.625rem 0.875rem;
+      width: 100%;
+      color: var(--color-text-primary);
+      border-radius: 0.375rem;
+      font-weight: 400;
+      svg {
+        width: 1rem;
+        height: 1rem;
+      }
+      &:hover:not(:disabled) {
+        background: var(--color-hover);
+      }
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
+    .directory__delete {
+      color: var(--color-error);
+    }
+  }
+}

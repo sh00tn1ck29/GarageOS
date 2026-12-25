@@ -184,7 +184,7 @@ The Dashboard passes `days` and `onPeriodChange` to `RevenueChart`. The selectio
 
 `GET /api/dashboard/recent-work-orders` returns `WorkOrderSummary[]` in newest-first order. Each summary contains `id`, `vehicle`, `customer`, `service`, `status` and `totalCost` in PLN. The status chart and the table use the same labels and colours from `entities/work-order`.
 
-`RecentWorkOrders` displays the first five results regardless of the chart period. Column buttons sort these rows locally. Order IDs and the View Details action link to `/work-orders/:id`, currently a placeholder. View All Orders opens `/work-orders`.
+`RecentWorkOrders` displays the first five results regardless of the chart period. Column buttons sort these rows locally. Order IDs and the View Details action link to `/work-orders/:id`. View All Orders opens `/work-orders`.
 
 ## Work Orders
 
@@ -194,11 +194,21 @@ The shared `WorkOrdersTable` in `entities/work-order` renders both the Dashboard
 
 The URL stores the sort column in `sort` and the direction in `direction` (`asc` or `desc`). Use `q` for an order ID, customer, vehicle or registration, `status` for the status label, `mechanic` for an assigned name, and `from` and `to` for inclusive start dates. Clear Filters removes all five filters.
 
+View Details opens the existing order route. Edit Order updates customer, vehicle, service, mechanic, cost and dates. Change Status updates the status or reopens a cancelled order. Cancel Order requires confirmation and keeps the row in the list.
+
+`PATCH /api/work-orders/:id` accepts editable fields or a status key and returns the updated order. The client updates the list cache and invalidates Dashboard data. MSW saves edited orders in browser local storage under `garageos.mock.work-orders.v1` when available. Use `/work-orders?mock=save-error` to test a failed save.
+
 MSW generates 50 orders shared by the table, recent orders and Dashboard status counts. Open `/work-orders?mock=empty` or `/work-orders?mock=error` to check the empty and retry states.
+
+## Customers
+
+The directory at `/customers` supports name, phone, email and customer code searches, sortable columns and ten rows per page. Open a name or View Details to see the profile. The Vehicles tab lists registered vehicles and preselects the customer when adding a vehicle. Service History links to individual work orders. Spending includes completed orders. Create Work Order preloads contact details and lets you choose a registered vehicle.
+
+MSW exposes `GET /api/customers`, `POST /api/customers`, and `GET`, `PATCH` and `DELETE` on `/api/customers/:id`. The profile uses `GET /api/work-orders?customerId=:id` for service history. Customers with linked orders or vehicles cannot be deleted. Customer changes are stored under `garageos.mock.customers.v1` in local storage when available. Use fictional contact information for demos.
 
 ## New work order form
 
-`NewWorkOrderButton` from `features/create-work-order` controls `WorkOrderDialog` on both Dashboard and Work Orders. Native modal behavior traps focus and makes the background inert. Escape, the close button, and Cancel dismiss the dialog, restore focus to the trigger, and reset the form for its next opening. The dialog scrolls independently while background scrolling is blocked. The page at `/work-orders/new` composes the form without a submit callback. Its Check details action validates inputs and confirms that the details are ready without saving an order or changing the order list.
+`NewWorkOrderButton` from `features/create-work-order` uses the shared `Dialog` on both Dashboard and Work Orders. Native modal behavior traps focus and makes the background inert. Escape, the close button, and Cancel dismiss the dialog, restore focus to the trigger, and reset the form for its next opening. The dialog scrolls independently while background scrolling is blocked. The page at `/work-orders/new` composes the form without a submit callback. Its Check details action validates inputs and confirms that the details are ready without saving an order or changing the order list.
 
 The form covers customer contact details, vehicle identification and mileage, service title and description, priority, an optional technician name, scheduled and due dates, and internal notes. The overview updates as the user types. Technician assignment is currently a free-text field; there is no employee directory or seeded data.
 

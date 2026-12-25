@@ -1,32 +1,32 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { generatePath, Link } from 'react-router';
 
 import { routePaths } from '@/shared/config/routes';
 import { Icon } from '@/shared/ui/icon';
 
+import { formatMoney, formatOrderDate } from '../model/costs';
 import { getWorkOrderStatus } from '../model/statuses';
 import type { TableOrder } from '../model/table';
 import { columns } from '../model/table';
-
-const money = new Intl.NumberFormat('pl-PL', {
-  style: 'currency',
-  currency: 'PLN',
-  currencyDisplay: 'code',
-});
-
-function formatDate(value?: string | null) {
-  return value ? value.split('-').reverse().join('.') : '—';
-}
+import type { WorkOrderAction } from '../model/types';
 
 type OrderRowProps = {
   order: TableOrder;
   variant: keyof typeof columns;
+  onAction?: (id: string, action: WorkOrderAction) => void;
 };
 
-export function OrderRow({ order, variant }: OrderRowProps) {
+export function OrderRow({ order, variant, onAction }: OrderRowProps) {
   const menuId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
   const details = generatePath(routePaths.orderDetails, { id: order.id });
   const status = getWorkOrderStatus(order.status);
+
+  function select(action: WorkOrderAction) {
+    document.getElementById(menuId)?.hidePopover();
+    trigger.current?.focus({ preventScroll: true });
+    onAction?.(order.id, action);
+  }
 
   const cells = {
     id: (
@@ -53,9 +53,9 @@ export function OrderRow({ order, variant }: OrderRowProps) {
         <span>{status?.label ?? 'Unknown'}</span>
       </span>
     ),
-    startDate: formatDate(order.startDate),
-    deadline: formatDate(order.deadline),
-    totalCost: money.format(order.totalCost),
+    startDate: formatOrderDate(order.startDate),
+    deadline: formatOrderDate(order.deadline),
+    totalCost: formatMoney(order.totalCost),
   };
   return (
     <tr>
@@ -77,13 +77,47 @@ export function OrderRow({ order, variant }: OrderRowProps) {
         <button
           type="button"
           className="work-orders-table__trigger"
+          ref={trigger}
           aria-label={`Actions for #${order.id}`}
           popoverTarget={menuId}
         >
           <Icon name="more" strokeWidth={3} />
         </button>
         <div className="work-orders-table__menu" id={menuId} popover="auto">
-          <Link to={details}>View Details</Link>
+          <Link to={details}>
+            <Icon name="eye" />
+            View Details
+          </Link>
+          {onAction && (
+            <>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => select('edit')}
+              >
+                <Icon name="edit" />
+                Edit Order
+              </button>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => select('status')}
+              >
+                <Icon name="circleCheck" />
+                Change Status
+              </button>
+              <button
+                type="button"
+                className="work-orders-table__cancel"
+                aria-haspopup="dialog"
+                disabled={order.status === 'cancelled'}
+                onClick={() => select('cancel')}
+              >
+                <Icon name="circleX" />
+                Cancel Order
+              </button>
+            </>
+          )}
         </div>
       </td>
     </tr>

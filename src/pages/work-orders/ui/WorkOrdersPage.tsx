@@ -1,22 +1,30 @@
 import './WorkOrdersPage.scss';
 
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import type { OrderSort } from '@/entities/work-order';
+import type { OrderSort, WorkOrderAction } from '@/entities/work-order';
 import { WorkOrdersTable } from '@/entities/work-order';
 import { NewWorkOrderButton } from '@/features/create-work-order';
+import { ManageWorkOrderDialog } from '@/features/manage-work-order';
 import { mocksEnabled } from '@/shared/config/api';
+import { Pagination } from '@/shared/ui/pagination';
 
 import { useWorkOrders } from '../api/useWorkOrders';
 import type { OrderFilter } from '../model/filters';
 import { filterKeys, filterWorkOrders, readFilters } from '../model/filters';
 import { getOrderPage } from '../model/pagination';
 import { OrderFilters } from './OrderFilters';
-import { OrderPagination } from './OrderPagination';
 
 export function WorkOrdersPage() {
   const [params, setParams] = useSearchParams();
   const { data = [], isLoading, isError, refetch } = useWorkOrders();
+  const [selection, setSelection] = useState<{
+    id: string;
+    action: WorkOrderAction;
+  } | null>(null);
+  const selectedOrder =
+    selection && data.find((order) => order.id === selection.id);
   const filters = readFilters(params);
   const invalidRange = filters.from && filters.to && filters.from > filters.to;
   const orders = filterWorkOrders(data, filters);
@@ -114,8 +122,13 @@ export function WorkOrdersPage() {
               orders={rows}
               sort={sort}
               onSortChange={changeSort}
+              onAction={(id, action) => setSelection({ id, action })}
             />
-            <OrderPagination {...pagination} onPageChange={changePage} />
+            <Pagination
+              label="Work order pagination"
+              {...pagination}
+              onPageChange={changePage}
+            />
           </>
         ) : (
           <p className="work-orders-page__message" role="status">
@@ -125,6 +138,13 @@ export function WorkOrdersPage() {
           </p>
         )}
       </section>
+      {selection && selectedOrder && (
+        <ManageWorkOrderDialog
+          order={selectedOrder}
+          action={selection.action}
+          onClose={() => setSelection(null)}
+        />
+      )}
     </div>
   );
 }

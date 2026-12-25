@@ -4,28 +4,48 @@ import { useId, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router';
 
+import type { Vehicle } from '@/entities/vehicle';
+import { vehicleName } from '@/entities/vehicle';
 import { routePaths } from '@/shared/config/routes';
+import { FormField } from '@/shared/ui/form-field';
 import { Icon } from '@/shared/ui/icon';
 
 import type { WorkOrderFormValues } from '../model/types';
 import { initialValues, workOrderResolver } from '../model/validation';
-import { FormField } from './FormField';
 import { WorkOrderOverview } from './WorkOrderOverview';
 
 type WorkOrderFormProps = {
+  vehicles?: Vehicle[];
+  defaults?: Partial<WorkOrderFormValues>;
   onSubmit?: (values: WorkOrderFormValues) => void;
   onCancel?: () => void;
 };
 
-export function WorkOrderForm({ onSubmit, onCancel }: WorkOrderFormProps) {
+export function WorkOrderForm({
+  vehicles,
+  defaults,
+  onSubmit,
+  onCancel,
+}: WorkOrderFormProps) {
   const id = useId();
+  const single = vehicles?.length === 1 ? vehicles[0] : undefined;
+  function vehicleValues(vehicle?: Vehicle) {
+    return {
+      make: vehicle?.make ?? '',
+      model: vehicle?.model ?? '',
+      registration: vehicle?.registration ?? '',
+      vin: vehicle?.vin ?? '',
+      mileage: vehicle ? String(vehicle.mileage) : '',
+    };
+  }
   const {
     register,
+    setValue,
     handleSubmit,
     control,
     formState: { errors },
   } = useForm<WorkOrderFormValues>({
-    defaultValues: initialValues,
+    defaultValues: { ...initialValues, ...vehicleValues(single), ...defaults },
     resolver: workOrderResolver,
   });
   const scheduledDate = useWatch({ control, name: 'scheduledDate' });
@@ -105,6 +125,35 @@ export function WorkOrderForm({ onSubmit, onCancel }: WorkOrderFormProps) {
             </div>
           </div>
           <div className="work-order-form__fields">
+            {vehicles && vehicles.length > 0 && (
+              <div className="form-field work-order-form__wide">
+                <label htmlFor={id + '-registered'}>Registered vehicle</label>
+                <select
+                  id={id + '-registered'}
+                  defaultValue={single?.id ?? ''}
+                  onChange={(event) => {
+                    const selected = vehicles.find(
+                      (vehicle) => vehicle.id === event.target.value,
+                    );
+                    const values = vehicleValues(selected);
+                    for (const key of Object.keys(
+                      values,
+                    ) as (keyof typeof values)[])
+                      setValue(key, values[key], {
+                        shouldDirty: true,
+                        shouldValidate: Boolean(errors[key]),
+                      });
+                  }}
+                >
+                  <option value="">Enter vehicle details manually</option>
+                  {vehicles.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {vehicleName(row)} · {row.registration}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <FormField
               {...input('make')}
               label="Make"
@@ -164,7 +213,7 @@ export function WorkOrderForm({ onSubmit, onCancel }: WorkOrderFormProps) {
                 required
               />
             </div>
-            <div className="work-order-form__field work-order-form__wide">
+            <div className="form-field work-order-form__wide">
               <label htmlFor={id + '-description'}>
                 Description <span aria-hidden="true">*</span>
               </label>
@@ -181,15 +230,12 @@ export function WorkOrderForm({ onSubmit, onCancel }: WorkOrderFormProps) {
                 placeholder="Describe the issue, requested repairs or customer concerns."
               />
               {errors.description && (
-                <p
-                  className="work-order-form__field-error"
-                  id={id + '-description-error'}
-                >
+                <p className="form-field__error" id={id + '-description-error'}>
                   {errors.description.message}
                 </p>
               )}
             </div>
-            <div className="work-order-form__field">
+            <div className="form-field">
               <label htmlFor={id + '-priority'}>Priority</label>
               <select id={id + '-priority'} {...register('priority')}>
                 <option value="normal">Normal</option>
@@ -231,10 +277,9 @@ export function WorkOrderForm({ onSubmit, onCancel }: WorkOrderFormProps) {
               <p>Additional details for the workshop team.</p>
             </div>
           </div>
-          <div className="work-order-form__field">
+          <div className="form-field">
             <label htmlFor={id + '-notes-input'}>
-              Notes{' '}
-              <span className="work-order-form__optional">(optional)</span>
+              Notes <span className="form-field__optional">(optional)</span>
             </label>
             <textarea
               id={id + '-notes-input'}

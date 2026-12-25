@@ -2,12 +2,14 @@ import './NewWorkOrderButton.scss';
 
 import { useState } from 'react';
 
+import { Dialog } from '@/shared/ui/dialog';
 import { Icon } from '@/shared/ui/icon';
 
-import { WorkOrderDialog } from './WorkOrderDialog';
+import { WorkOrderForm } from './WorkOrderForm';
 
 export function NewWorkOrderButton() {
   const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
 
   return (
     <>
@@ -16,12 +18,22 @@ export function NewWorkOrderButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        aria-controls="new-work-order-dialog"
+        aria-controls={open ? 'new-work-order-dialog' : undefined}
       >
         <Icon name="plus" />
         New Work Order
       </button>
-      <WorkOrderDialog open={open} onClose={() => setOpen(false)} />
+      {open && (
+        <Dialog
+          id="new-work-order-dialog"
+          title="New Work Order"
+          size="large"
+          description="Enter customer, vehicle and service details to prepare a new work order."
+          onClose={close}
+        >
+          <WorkOrderForm onCancel={close} />
+        </Dialog>
+      )}
     </>
   );
 }
