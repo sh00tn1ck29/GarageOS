@@ -59,6 +59,7 @@ export function WorkshopStatistics(props: WorkshopStatisticsProps) {
   return (
     <section
       className="workshop-statistics"
+      data-hide-revenue={props.showRevenue === false}
       aria-label="Workshop statistics"
       aria-busy={status === 'loading'}
     >
@@ -86,51 +87,55 @@ export function WorkshopStatistics(props: WorkshopStatisticsProps) {
           No statistics available yet.
         </p>
       )}
-      {statistics.map(({ key, title, description, icon }) => {
-        const value = status === 'ready' ? props.data[key] : null;
-        const formattedValue =
-          value !== null && Number.isFinite(value)
-            ? (key === 'totalRevenue'
-                ? currencyFormatter
-                : numberFormatter
-              ).format(value)
-            : null;
+      {statistics
+        .filter(
+          ({ key }) => props.showRevenue !== false || key !== 'totalRevenue',
+        )
+        .map(({ key, title, description, icon }) => {
+          const value = status === 'ready' ? props.data[key] : null;
+          const formattedValue =
+            value !== null && Number.isFinite(value)
+              ? (key === 'totalRevenue'
+                  ? currencyFormatter
+                  : numberFormatter
+                ).format(value)
+              : null;
 
-        return (
-          <article
-            className="workshop-statistics__card"
-            key={key}
-            aria-label={title}
-          >
-            <div className="workshop-statistics__heading">
-              <h2 className="workshop-statistics__title">{title}</h2>
-              <span className="workshop-statistics__icon">
-                <Icon name={icon} />
-              </span>
-            </div>
-            <p
-              className="workshop-statistics__value"
-              aria-label={
-                status === 'loading'
-                  ? `${title}: loading`
-                  : formattedValue === null
-                    ? `${title}: data not available`
-                    : undefined
-              }
+          return (
+            <article
+              className="workshop-statistics__card"
+              key={key}
+              aria-label={title}
             >
-              {status === 'loading' ? (
-                <span
-                  className="workshop-statistics__skeleton"
-                  aria-hidden="true"
-                />
-              ) : (
-                (formattedValue ?? '—')
-              )}
-            </p>
-            <p className="workshop-statistics__description">{description}</p>
-          </article>
-        );
-      })}
+              <div className="workshop-statistics__heading">
+                <h2 className="workshop-statistics__title">{title}</h2>
+                <span className="workshop-statistics__icon">
+                  <Icon name={icon} />
+                </span>
+              </div>
+              <p
+                className="workshop-statistics__value"
+                aria-label={
+                  status === 'loading'
+                    ? `${title}: loading`
+                    : formattedValue === null
+                      ? `${title}: data not available`
+                      : undefined
+                }
+              >
+                {status === 'loading' ? (
+                  <span
+                    className="workshop-statistics__skeleton"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  (formattedValue ?? '—')
+                )}
+              </p>
+              <p className="workshop-statistics__description">{description}</p>
+            </article>
+          );
+        })}
     </section>
   );
 }

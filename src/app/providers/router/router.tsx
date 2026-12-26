@@ -1,17 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 
-import { CustomerDetailsPage } from '@/pages/customer-details';
-import { CustomersPage } from '@/pages/customers';
-import { DashboardPage } from '@/pages/dashboard';
-import { EmployeeDetailsPage } from '@/pages/employee-details';
-import { EmployeesPage } from '@/pages/employees';
-import { NewWorkOrderPage } from '@/pages/new-work-order';
 import { NotFoundPage } from '@/pages/not-found';
-import { OrderDetailsPage } from '@/pages/order-details';
-import { SettingsPage } from '@/pages/settings';
-import { VehicleDetailsPage } from '@/pages/vehicle-details';
-import { VehiclesPage } from '@/pages/vehicles';
-import { WorkOrdersPage } from '@/pages/work-orders';
 import { routePaths } from '@/shared/config/routes';
 
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
@@ -19,19 +8,86 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: <MainLayout />,
+    hydrateFallbackElement: <p role="status">Opening GarageOS…</p>,
     children: [
       { index: true, element: <Navigate to={routePaths.dashboard} replace /> },
-      { path: routePaths.dashboard, element: <DashboardPage /> },
-      { path: routePaths.workOrders, element: <WorkOrdersPage /> },
-      { path: routePaths.newWorkOrder, element: <NewWorkOrderPage /> },
-      { path: routePaths.orderDetails, element: <OrderDetailsPage /> },
-      { path: routePaths.customers, element: <CustomersPage /> },
-      { path: routePaths.customerDetails, element: <CustomerDetailsPage /> },
-      { path: routePaths.vehicles, element: <VehiclesPage /> },
-      { path: routePaths.vehicleDetails, element: <VehicleDetailsPage /> },
-      { path: routePaths.employees, element: <EmployeesPage /> },
-      { path: routePaths.employeeDetails, element: <EmployeeDetailsPage /> },
-      { path: routePaths.settings, element: <SettingsPage /> },
+      {
+        path: routePaths.dashboard,
+        lazy: {
+          Component: async () =>
+            (await import('@/pages/dashboard')).DashboardPage,
+        },
+      },
+      {
+        path: routePaths.workOrders,
+        lazy: {
+          Component: async () =>
+            (await import('@/pages/work-orders')).WorkOrdersPage,
+        },
+      },
+      {
+        path: routePaths.newWorkOrder,
+        lazy: {
+          Component: async () =>
+            (await import('@/pages/new-work-order')).NewWorkOrderPage,
+        },
+      },
+      {
+        path: routePaths.orderDetails,
+        lazy: {
+          Component: async () =>
+            (await import('@/pages/order-details')).OrderDetailsPage,
+        },
+      },
+      {
+        path: routePaths.customers,
+        lazy: {
+          Component: async () =>
+            (await import('@/pages/customers')).CustomersPage,
+        },
+      },
+      {
+        path: routePaths.customerDetails,
+        lazy: {
+          Component: async () =>
+            (await import('@/pages/customer-details')).CustomerDetailsPage,
+        },
+      },
+      {
+        path: routePaths.vehicles,
+        lazy: {
+          Component: async () =>
+            (await import('@/pages/vehicles')).VehiclesPage,
+        },
+      },
+      {
+        path: routePaths.vehicleDetails,
+        lazy: {
+          Component: async () =>
+            (await import('@/pages/vehicle-details')).VehicleDetailsPage,
+        },
+      },
+      {
+        path: routePaths.employees,
+        lazy: {
+          Component: async () =>
+            (await import('@/pages/employees')).EmployeesPage,
+        },
+      },
+      {
+        path: routePaths.employeeDetails,
+        lazy: {
+          Component: async () =>
+            (await import('@/pages/employee-details')).EmployeeDetailsPage,
+        },
+      },
+      {
+        path: routePaths.settings,
+        lazy: {
+          Component: async () =>
+            (await import('@/pages/settings')).SettingsPage,
+        },
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

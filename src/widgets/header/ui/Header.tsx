@@ -6,9 +6,11 @@ import { Link, matchPath, useLocation } from 'react-router';
 import { customerName, useCustomer } from '@/entities/customer';
 import { employeeName, useEmployee } from '@/entities/employee';
 import { useVehicle, vehicleName } from '@/entities/vehicle';
+import { useWorkOrder } from '@/entities/work-order';
 import { ThemeToggle } from '@/features/toggle-theme';
 import { routePaths } from '@/shared/config/routes';
 import { useUiStore } from '@/shared/model/useUiStore';
+import { useWorkspaceSession } from '@/shared/model/workspace';
 import { Icon } from '@/shared/ui/icon';
 
 import { headerPages } from '../config/pages';
@@ -25,6 +27,10 @@ export function Header() {
       ? matchPath(routePaths.orderDetails, pathname)?.params.id
       : undefined;
   const vehicleId = matchPath(routePaths.vehicleDetails, pathname)?.params.id;
+  const session = useWorkspaceSession();
+  const { data: order } = useWorkOrder(
+    session && orderId !== 'new' ? (orderId ?? '') : '',
+  );
   const { data: vehicle } = useVehicle(vehicleId ?? '');
   const customerId = matchPath(routePaths.customerDetails, pathname)?.params.id;
   const { data: customer } = useCustomer(customerId ?? '');
@@ -93,7 +99,9 @@ export function Header() {
                     : vehicle
                       ? vehicleName(vehicle)
                       : orderId
-                        ? '#' + orderId
+                        ? session
+                          ? (order?.orderNumber ?? 'Work order')
+                          : '#' + orderId
                         : (page?.title ?? 'Not Found')}
               </span>
             </li>
@@ -131,7 +139,7 @@ export function Header() {
           aria-label="Open workspace settings"
           title="Workspace settings"
         >
-          GO
+          {session?.userEmail.slice(0, 2).toUpperCase() || 'GO'}
         </Link>
       </div>
 

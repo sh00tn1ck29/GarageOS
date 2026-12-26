@@ -1,12 +1,15 @@
 import './SettingsPage.scss';
 
+import { AccountId, SignOutButton } from '@/features/auth';
 import { mocksEnabled } from '@/shared/config/api';
 import { useUiStore } from '@/shared/model/useUiStore';
+import { useWorkspaceSession } from '@/shared/model/workspace';
 
 import { DemoData } from './DemoData';
 import { WorkshopForm } from './WorkshopForm';
 
 export function SettingsPage() {
+  const session = useWorkspaceSession();
   const theme = useUiStore((state) => state.theme);
   const setTheme = useUiStore((state) => state.setTheme);
 
@@ -42,6 +45,28 @@ export function SettingsPage() {
             </div>
           </section>
           {mocksEnabled && <DemoData />}
+          {session && (
+            <section
+              className="record-panel settings__panel"
+              aria-labelledby="account-heading"
+            >
+              <h2 id="account-heading">Account</h2>
+              <p>
+                {session.userEmail} · {session.current.role}
+              </p>
+              <AccountId id={session.userId} />
+              <div className="settings__themes">
+                <button
+                  type="button"
+                  className="record-button"
+                  onClick={session.chooseWorkshop}
+                >
+                  Switch workshop
+                </button>
+                <SignOutButton />
+              </div>
+            </section>
+          )}
         </div>
       </div>
       <footer className="settings__footer">
@@ -49,7 +74,9 @@ export function SettingsPage() {
         <span>
           {mocksEnabled
             ? 'Demo workspace · Data saved in this browser'
-            : 'Workshop settings are saved in this browser'}
+            : session
+              ? 'Workshop data saved in Supabase'
+              : 'Workshop settings are saved in this browser'}
         </span>
       </footer>
     </div>

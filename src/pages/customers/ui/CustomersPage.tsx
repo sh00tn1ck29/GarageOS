@@ -9,6 +9,7 @@ import { CustomerOrderDialog } from '@/features/create-work-order';
 import { CustomerDialog } from '@/features/manage-customer';
 import { apiBaseUrl } from '@/shared/config/api';
 import { routePaths } from '@/shared/config/routes';
+import { useCanManage, useWorkspace } from '@/shared/model/workspace';
 import { DirectoryTable } from '@/shared/ui/directory-table';
 import { Icon } from '@/shared/ui/icon';
 import { Pagination } from '@/shared/ui/pagination';
@@ -21,6 +22,8 @@ type Selection =
   | { action: 'edit' | 'delete' | 'order'; customer: Customer };
 
 export function CustomersPage() {
+  const canManage = useCanManage();
+  const workspace = useWorkspace();
   const { data = [], isLoading, isError, refetch } = useCustomers();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -47,16 +50,18 @@ export function CustomersPage() {
           <h1>Customers</h1>
           <p>Manage customer records, vehicles and service activity.</p>
         </div>
-        <button
-          type="button"
-          className="record-button record-button--primary"
-          aria-haspopup="dialog"
-          disabled={!apiBaseUrl}
-          onClick={() => setSelection({ action: 'add' })}
-        >
-          <Icon name="plus" />
-          Add Customer
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            className="record-button record-button--primary"
+            aria-haspopup="dialog"
+            disabled={!workspace && !apiBaseUrl}
+            onClick={() => setSelection({ action: 'add' })}
+          >
+            <Icon name="plus" />
+            Add Customer
+          </button>
+        )}
       </div>
       <section
         className="record-panel"
@@ -124,7 +129,8 @@ export function CustomersPage() {
           </>
         )}
       </section>
-      {selection &&
+      {canManage &&
+        selection &&
         (selection.action === 'add' ? (
           <CustomerDialog
             action="add"

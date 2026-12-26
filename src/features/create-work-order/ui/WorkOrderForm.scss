@@ -14,6 +14,23 @@
     display: grid;
     gap: 1.25rem;
     min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    input[readonly] {
+      color: var(--color-text-secondary);
+    }
+    .record-button {
+      align-self: flex-start;
+    }
+    a {
+      font-size: 0.875rem;
+      align-self: flex-start;
+    }
+  }
+  &__info {
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
   }
   &__section,
   &__overview {
@@ -158,6 +175,10 @@
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
   }
   &__cancel {
     background: var(--color-surface);

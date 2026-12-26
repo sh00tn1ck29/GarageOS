@@ -8,6 +8,7 @@ import { CustomerOrderDialog } from '@/features/create-work-order';
 import { CustomerDialog } from '@/features/manage-customer';
 import { apiBaseUrl } from '@/shared/config/api';
 import { routePaths } from '@/shared/config/routes';
+import { useCanManage, useWorkspace } from '@/shared/model/workspace';
 import { RecordTabs } from '@/shared/ui/record-tabs';
 import { VehicleDirectory } from '@/widgets/vehicle-directory';
 
@@ -92,6 +93,7 @@ function CustomerOverview({ customer }: { customer: Customer }) {
 }
 
 function Profile({ customer }: { customer: Customer }) {
+  const canManage = useCanManage();
   const [dialog, setDialog] = useState<'edit' | 'order' | 'notes' | null>(null);
   const close = () => setDialog(null);
   const [params] = useSearchParams();
@@ -104,24 +106,26 @@ function Profile({ customer }: { customer: Customer }) {
           <h1>{customerName(customer)}</h1>
           <p>Customer Profile</p>
         </div>
-        <div className="record-profile__actions">
-          <button
-            type="button"
-            className="record-button"
-            aria-haspopup="dialog"
-            onClick={() => setDialog('edit')}
-          >
-            Edit Customer
-          </button>
-          <button
-            type="button"
-            className="record-button record-button--primary"
-            aria-haspopup="dialog"
-            onClick={() => setDialog('order')}
-          >
-            Create Work Order
-          </button>
-        </div>
+        {canManage && (
+          <div className="record-profile__actions">
+            <button
+              type="button"
+              className="record-button"
+              aria-haspopup="dialog"
+              onClick={() => setDialog('edit')}
+            >
+              Edit Customer
+            </button>
+            <button
+              type="button"
+              className="record-button record-button--primary"
+              aria-haspopup="dialog"
+              onClick={() => setDialog('order')}
+            >
+              Create Work Order
+            </button>
+          </div>
+        )}
       </div>
       <RecordTabs tabs={tabs} active={active}>
         {active === 'overview' && <CustomerOverview customer={customer} />}
@@ -135,14 +139,16 @@ function Profile({ customer }: { customer: Customer }) {
           <section className="record-panel record-profile__wide">
             <div className="record-heading">
               <h2>Notes</h2>
-              <button
-                type="button"
-                className="record-button"
-                aria-haspopup="dialog"
-                onClick={() => setDialog('notes')}
-              >
-                Edit Notes
-              </button>
+              {canManage && (
+                <button
+                  type="button"
+                  className="record-button"
+                  aria-haspopup="dialog"
+                  onClick={() => setDialog('notes')}
+                >
+                  Edit Notes
+                </button>
+              )}
             </div>
             <p className="record-profile__notes">
               {customer.notes || 'No notes yet.'}
@@ -153,7 +159,8 @@ function Profile({ customer }: { customer: Customer }) {
       <Link className="record-profile__back" to={routePaths.customers}>
         Back to Customers
       </Link>
-      {dialog &&
+      {canManage &&
+        dialog &&
         (dialog === 'order' ? (
           <CustomerOrderDialog customer={customer} onClose={close} />
         ) : (
@@ -165,6 +172,7 @@ function Profile({ customer }: { customer: Customer }) {
 
 export function CustomerDetailsPage() {
   const { id = '' } = useParams();
+  const workspace = useWorkspace();
   const { data, isLoading, isError, refetch } = useCustomer(id);
   if (data) return <Profile customer={data} key={data.id} />;
   return (
@@ -184,7 +192,9 @@ export function CustomerDetailsPage() {
         </>
       ) : (
         <p role="status">
-          {apiBaseUrl ? 'Customer not found.' : 'Customer data is unavailable.'}
+          {workspace || apiBaseUrl
+            ? 'Customer not found.'
+            : 'Customer data is unavailable.'}
         </p>
       )}
       <Link to={routePaths.customers}>Back to Customers</Link>

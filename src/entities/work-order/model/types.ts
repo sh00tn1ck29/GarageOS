@@ -4,6 +4,7 @@ export type WorkOrderAction = 'edit' | 'status' | 'cancel';
 
 export type WorkOrderSummary = {
   id: string;
+  orderNumber?: string;
   vehicle: string;
   customer: string;
   service: string;
@@ -22,13 +23,17 @@ export type WorkOrderListItem = WorkOrderSummary & {
 export type OrderLine = { name: string; quantity: number; unitPrice: number };
 
 export type WorkOrderDetails = WorkOrderListItem & {
+  version?: number;
   customerId: string;
   vehicleId: string;
+  mileageAtIntakeKm?: number | null;
   phone: string;
   priority: 'normal' | 'high' | 'urgent';
   description: string;
   completedOn: string | null;
   paymentDate: string | null;
+  paidAmount?: number;
+  balanceDue?: number;
   services: OrderLine[];
   parts: OrderLine[];
   timeline: { status: WorkOrderStatusKey; date: string }[];

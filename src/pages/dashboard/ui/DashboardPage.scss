@@ -5,6 +5,9 @@
   gap: 1.5rem;
 
   &__charts {
+    > :only-child {
+      grid-column: 1 / -1;
+    }
     display: grid;
     grid-template-columns: minmax(0, 1.7fr) minmax(23rem, 1fr);
     gap: 1rem;

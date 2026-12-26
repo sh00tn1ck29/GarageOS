@@ -6,6 +6,7 @@ export type WorkshopStatisticsData = {
 };
 
 export type WorkshopStatisticsProps = {
+  showRevenue?: boolean;
   locale?: string;
   currency?: string;
 } & (

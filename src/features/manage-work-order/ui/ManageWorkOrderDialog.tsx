@@ -1,10 +1,12 @@
 import './ManageWorkOrderDialog.scss';
 
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import type {
   WorkOrderDetails,
   WorkOrderListItem,
+  WorkOrderUpdate,
 } from '@/entities/work-order';
 import { useWorkOrder } from '@/entities/work-order';
 import { Dialog } from '@/shared/ui/dialog';
@@ -23,28 +25,28 @@ type DialogProps = {
 
 export function ManageWorkOrderDialog({ order, action, onClose }: DialogProps) {
   const { data, isLoading, refetch } = useWorkOrder(order.id);
-  const { mutate, isPending, isError } = useUpdateWorkOrder(order.id);
+  const { mutate, isPending, error } = useUpdateWorkOrder(order.id);
 
   return (
     <Dialog
       id="manage-work-order"
       title={titles[action]}
-      description={`#${order.id} · ${order.vehicle} · ${order.registration}`}
+      description={`#${order.orderNumber ?? order.id} · ${order.vehicle} · ${order.registration}`}
       size={action === 'edit' ? 'medium' : 'small'}
       onClose={onClose}
       busy={isPending}
     >
-      {data ? (
+      {data && action === 'cancel' && data.paidAmount ? (
+        <p role="alert">You cannot cancel an order with recorded payments.</p>
+      ) : data ? (
         <OrderForm
           order={data}
           action={action}
           onClose={onClose}
           pending={isPending}
-          failed={isError}
-          onSubmit={(values) =>
-            mutate(toWorkOrderUpdate(action, values, data), {
-              onSuccess: onClose,
-            })
+          error={error?.message}
+          onSubmit={(order, changes) =>
+            mutate({ order, changes }, { onSuccess: onClose })
           }
         />
       ) : isLoading ? (
@@ -65,19 +67,21 @@ type OrderFormProps = {
   order: WorkOrderDetails;
   action: ManageOrderAction;
   pending: boolean;
-  failed: boolean;
-  onSubmit: (values: EditOrderValues) => void;
+  error?: string;
+  onSubmit: (order: WorkOrderDetails, changes: WorkOrderUpdate) => void;
   onClose: () => void;
 };
 
 function OrderForm({
-  order,
+  order: initialOrder,
   action,
   pending,
-  failed,
+  error,
   onSubmit,
   onClose,
 }: OrderFormProps) {
+  // Keep the version and items the user actually edited across background refetches.
+  const [order] = useState(initialOrder);
   const form = useForm<EditOrderValues>({
     defaultValues: initialValues(order, action),
   });
@@ -100,12 +104,16 @@ function OrderForm({
       className="manage-order"
       noValidate
       onSubmit={handleSubmit((values) => {
-        if (!pending) onSubmit(values);
+        if (!pending) onSubmit(order, toWorkOrderUpdate(action, values, order));
       })}
     >
       <fieldset disabled={pending} className="manage-order__fields">
         {action === 'edit' && (
-          <EditOrderFields form={form} mechanic={order.mechanic} />
+          <EditOrderFields
+            form={form}
+            mechanic={order.mechanic}
+            itemsLocked={Boolean(order.paidAmount)}
+          />
         )}
         {action === 'status' && <StatusField form={form} />}
         {action === 'assign' && (
@@ -124,7 +132,7 @@ function OrderForm({
             <textarea
               id="order-note"
               rows={5}
-              maxLength={2000}
+              maxLength={order.version == null ? 2000 : 4000}
               required
               aria-invalid={Boolean(errors.note)}
               {...register('note', {
@@ -151,9 +159,9 @@ function OrderForm({
           </p>
         )}
       </fieldset>
-      {failed && (
+      {error && (
         <p className="manage-order__error" role="alert">
-          Couldn’t save changes. Please try again.
+          {error}
         </p>
       )}
       <div className="manage-order__actions">

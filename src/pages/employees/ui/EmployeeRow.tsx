@@ -8,6 +8,7 @@ import {
   employeeName,
 } from '@/entities/employee';
 import { routePaths } from '@/shared/config/routes';
+import { useCanManage } from '@/shared/model/workspace';
 import { Icon } from '@/shared/ui/icon';
 
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function EmployeeRow({ employee, directorySearch, onEdit }: Props) {
+  const canManage = useCanManage();
   const menu = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const target = generatePath(routePaths.employeeDetails, { id: employee.id });
@@ -85,10 +87,12 @@ export function EmployeeRow({ employee, directorySearch, onEdit }: Props) {
             <Icon name="eye" />
             Employee Details
           </Link>
-          <button type="button" aria-haspopup="dialog" onClick={edit}>
-            <Icon name="edit" />
-            Edit Employee
-          </button>
+          {canManage && (
+            <button type="button" aria-haspopup="dialog" onClick={edit}>
+              <Icon name="edit" />
+              Edit Employee
+            </button>
+          )}
         </div>
       </td>
     </tr>

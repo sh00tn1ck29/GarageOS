@@ -2,6 +2,7 @@ import { useId, useRef } from 'react';
 import { generatePath, Link } from 'react-router';
 
 import { routePaths } from '@/shared/config/routes';
+import { useCanManage } from '@/shared/model/workspace';
 import { Icon } from '@/shared/ui/icon';
 
 import { formatMoney, formatOrderDate } from '../model/costs';
@@ -17,6 +18,7 @@ type OrderRowProps = {
 };
 
 export function OrderRow({ order, variant, onAction }: OrderRowProps) {
+  const canManage = useCanManage();
   const menuId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const details = generatePath(routePaths.orderDetails, { id: order.id });
@@ -31,7 +33,7 @@ export function OrderRow({ order, variant, onAction }: OrderRowProps) {
   const cells = {
     id: (
       <Link className="work-orders-table__id" to={details}>
-        #{order.id}
+        #{order.orderNumber ?? order.id}
       </Link>
     ),
     vehicle: (
@@ -78,7 +80,7 @@ export function OrderRow({ order, variant, onAction }: OrderRowProps) {
           type="button"
           className="work-orders-table__trigger"
           ref={trigger}
-          aria-label={`Actions for #${order.id}`}
+          aria-label={`Actions for #${order.orderNumber ?? order.id}`}
           popoverTarget={menuId}
         >
           <Icon name="more" strokeWidth={3} />
@@ -88,7 +90,7 @@ export function OrderRow({ order, variant, onAction }: OrderRowProps) {
             <Icon name="eye" />
             View Details
           </Link>
-          {onAction && (
+          {onAction && canManage && (
             <>
               <button
                 type="button"

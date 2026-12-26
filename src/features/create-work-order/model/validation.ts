@@ -3,6 +3,8 @@ import type { FieldErrors, Resolver } from 'react-hook-form';
 import type { WorkOrderFormValues } from './types';
 
 export const initialValues: WorkOrderFormValues = {
+  customerId: '',
+  vehicleId: '',
   customerName: '',
   phone: '',
   email: '',
@@ -32,17 +34,22 @@ function invalid(message: string) {
   return { type: 'validate', message };
 }
 
-export const workOrderResolver: Resolver<WorkOrderFormValues> = (values) => {
+export const workOrderResolver: Resolver<WorkOrderFormValues, boolean> = (
+  values,
+  linked,
+) => {
   const errors: FieldErrors<WorkOrderFormValues> = {};
-  const required = [
-    'customerName',
-    'phone',
-    'make',
-    'model',
-    'registration',
-    'title',
-    'description',
-  ] as const;
+  const required: (keyof WorkOrderFormValues)[] = linked
+    ? ['customerId', 'vehicleId', 'title', 'description']
+    : [
+        'customerName',
+        'phone',
+        'make',
+        'model',
+        'registration',
+        'title',
+        'description',
+      ];
   for (const field of required) {
     if (!values[field].trim())
       errors[field] = { type: 'required', message: 'This field is required.' };

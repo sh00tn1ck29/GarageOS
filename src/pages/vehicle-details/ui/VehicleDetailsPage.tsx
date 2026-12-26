@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { generatePath, Link, useParams, useSearchParams } from 'react-router';
 
@@ -9,13 +8,16 @@ import {
   vehicleName,
   VehicleStatus,
 } from '@/entities/vehicle';
-import type { WorkOrderListItem } from '@/entities/work-order';
-import { formatMoney, formatOrderDate } from '@/entities/work-order';
+import {
+  formatMoney,
+  formatOrderDate,
+  useOrderList,
+} from '@/entities/work-order';
 import { VehicleOrderDialog } from '@/features/create-work-order';
 import { VehicleDialog } from '@/features/manage-vehicle';
-import { getJson } from '@/shared/api/getJson';
 import { apiBaseUrl } from '@/shared/config/api';
 import { routePaths } from '@/shared/config/routes';
+import { useCanManage, useWorkspace } from '@/shared/model/workspace';
 import { RecordTabs } from '@/shared/ui/record-tabs';
 
 import { ServiceHistory } from './ServiceHistory';
@@ -114,6 +116,7 @@ function Specifications({ vehicle }: { vehicle: Vehicle }) {
 }
 
 function Profile({ vehicle }: { vehicle: Vehicle }) {
+  const canManage = useCanManage();
   const [dialog, setDialog] = useState<'edit' | 'notes' | 'order' | null>(null);
   const close = () => setDialog(null);
   const [params] = useSearchParams();
@@ -121,15 +124,7 @@ function Profile({ vehicle }: { vehicle: Vehicle }) {
     tabs.find(([id]) => id === params.get('tab'))?.[0] ?? 'overview';
 
   const showHistory = active === 'overview' || active === 'history';
-  const orders = useQuery({
-    queryKey: ['vehicles', 'orders', vehicle.id],
-    queryFn: ({ signal }) =>
-      getJson<WorkOrderListItem[]>(
-        '/work-orders?vehicleId=' + encodeURIComponent(vehicle.id),
-        signal,
-      ),
-    enabled: showHistory,
-  });
+  const orders = useOrderList({ vehicleId: vehicle.id }, showHistory);
   return (
     <div className="record-profile">
       <div className="record-heading">
@@ -137,25 +132,27 @@ function Profile({ vehicle }: { vehicle: Vehicle }) {
           <h1>{vehicleName(vehicle)}</h1>
           <p>{vehicle.registration} · Vehicle Profile</p>
         </div>
-        <div className="record-profile__actions">
-          <button
-            type="button"
-            className="record-button"
-            aria-haspopup="dialog"
-            onClick={() => setDialog('edit')}
-          >
-            Edit Vehicle
-          </button>
-          <button
-            type="button"
-            className="record-button record-button--primary"
-            aria-haspopup="dialog"
-            disabled={vehicle.status === 'archived'}
-            onClick={() => setDialog('order')}
-          >
-            Create Work Order
-          </button>
-        </div>
+        {canManage && (
+          <div className="record-profile__actions">
+            <button
+              type="button"
+              className="record-button"
+              aria-haspopup="dialog"
+              onClick={() => setDialog('edit')}
+            >
+              Edit Vehicle
+            </button>
+            <button
+              type="button"
+              className="record-button record-button--primary"
+              aria-haspopup="dialog"
+              disabled={vehicle.status === 'archived'}
+              onClick={() => setDialog('order')}
+            >
+              Create Work Order
+            </button>
+          </div>
+        )}
       </div>
       <RecordTabs tabs={tabs} active={active}>
         {active === 'overview' && <Overview vehicle={vehicle} />}
@@ -186,14 +183,16 @@ function Profile({ vehicle }: { vehicle: Vehicle }) {
           <section className="record-panel record-profile__wide">
             <div className="record-heading">
               <h2>Notes</h2>
-              <button
-                className="record-button"
-                type="button"
-                onClick={() => setDialog('notes')}
-                aria-haspopup="dialog"
-              >
-                Edit Notes
-              </button>
+              {canManage && (
+                <button
+                  className="record-button"
+                  type="button"
+                  onClick={() => setDialog('notes')}
+                  aria-haspopup="dialog"
+                >
+                  Edit Notes
+                </button>
+              )}
             </div>
             <p className="record-profile__notes">
               {vehicle.notes || 'No notes yet.'}
@@ -204,7 +203,8 @@ function Profile({ vehicle }: { vehicle: Vehicle }) {
       <Link className="record-profile__back" to={routePaths.vehicles}>
         Back to Vehicles
       </Link>
-      {dialog &&
+      {canManage &&
+        dialog &&
         (dialog === 'order' ? (
           <VehicleOrderDialog vehicle={vehicle} onClose={close} />
         ) : (
@@ -216,6 +216,7 @@ function Profile({ vehicle }: { vehicle: Vehicle }) {
 
 export function VehicleDetailsPage() {
   const { id = '' } = useParams();
+  const workspace = useWorkspace();
   const { data, isLoading, isError, refetch } = useVehicle(id);
   if (data) return <Profile key={data.id} vehicle={data} />;
   return (
@@ -235,7 +236,9 @@ export function VehicleDetailsPage() {
         </>
       ) : (
         <p role="status">
-          {apiBaseUrl ? 'Vehicle not found.' : 'Vehicle data is unavailable.'}
+          {workspace || apiBaseUrl
+            ? 'Vehicle not found.'
+            : 'Vehicle data is unavailable.'}
         </p>
       )}
       <Link to={routePaths.vehicles}>Back to Vehicles</Link>

@@ -39,7 +39,7 @@ export function ServiceHistory({
                 <Link
                   to={generatePath(routePaths.orderDetails, { id: order.id })}
                 >
-                  {order.service} · #{order.id}
+                  {order.service} · #{order.orderNumber ?? order.id}
                 </Link>
               </li>
             ))}

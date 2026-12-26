@@ -13,6 +13,7 @@ import { availability, useEmployees } from '@/entities/employee';
 import { EmployeeDialog } from '@/features/manage-employee';
 import { apiBaseUrl } from '@/shared/config/api';
 import { routePaths } from '@/shared/config/routes';
+import { useCanManage, useWorkspace } from '@/shared/model/workspace';
 import { CompactSort, DirectoryTable } from '@/shared/ui/directory-table';
 import { Icon } from '@/shared/ui/icon';
 import { Pagination } from '@/shared/ui/pagination';
@@ -21,6 +22,8 @@ import { columns, employeeDirectory } from '../model/directory';
 import { EmployeeRow } from './EmployeeRow';
 
 export function EmployeesPage() {
+  const canManage = useCanManage();
+  const available = Boolean(useWorkspace() || apiBaseUrl);
   const { data = [], isLoading, isError, refetch } = useEmployees();
   const [params, setParams] = useSearchParams();
   const { search } = useLocation();
@@ -48,16 +51,18 @@ export function EmployeesPage() {
           <h1>Employees</h1>
           <p>Manage your mechanics, availability and workload.</p>
         </div>
-        <button
-          type="button"
-          className="record-button record-button--primary"
-          aria-haspopup="dialog"
-          disabled={!apiBaseUrl}
-          onClick={() => setSelection('add')}
-        >
-          <Icon name="plus" />
-          Add Employee
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            className="record-button record-button--primary"
+            aria-haspopup="dialog"
+            disabled={!available}
+            onClick={() => setSelection('add')}
+          >
+            <Icon name="plus" />
+            Add Employee
+          </button>
+        )}
       </div>
       <section
         className="record-panel"
@@ -66,7 +71,7 @@ export function EmployeesPage() {
       >
         <h2>
           Workshop Team
-          {!isLoading && !isError && apiBaseUrl && (
+          {!isLoading && !isError && available && (
             <span aria-live="polite">{pagination.total}</span>
           )}
         </h2>
@@ -109,7 +114,7 @@ export function EmployeesPage() {
             </button>
           )}
         </div>
-        {!apiBaseUrl ? (
+        {!available ? (
           <p role="status" className="record-message">
             Employee data is unavailable.
           </p>
@@ -162,7 +167,7 @@ export function EmployeesPage() {
           </>
         )}
       </section>
-      {selection && (
+      {canManage && selection && (
         <EmployeeDialog
           employee={selection === 'add' ? undefined : selection}
           onClose={() => setSelection(null)}

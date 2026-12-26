@@ -1,16 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 
-import type { OrderSort, WorkOrderListItem } from '@/entities/work-order';
+import type { OrderSort } from '@/entities/work-order';
 import {
   isActiveOrder,
   orderColumnLabels,
   orderColumns,
   sortOrders,
+  useOrderList,
   WorkOrdersTable,
 } from '@/entities/work-order';
-import { getJson } from '@/shared/api/getJson';
 import { paginate } from '@/shared/lib/paginate';
 import { CompactSort } from '@/shared/ui/directory-table';
 import { Pagination } from '@/shared/ui/pagination';
@@ -30,14 +29,7 @@ export function EmployeeOrders({ id, completed, title }: Props) {
     isLoading,
     isError,
     refetch,
-  } = useQuery({
-    queryKey: ['work-orders', 'employee', id],
-    queryFn: ({ signal }) =>
-      getJson<WorkOrderListItem[]>(
-        '/work-orders?employeeId=' + encodeURIComponent(id),
-        signal,
-      ),
-  });
+  } = useOrderList({ employeeId: id });
   const orders = data.filter(({ status }) =>
     completed ? status === 'completed' : isActiveOrder(status),
   );

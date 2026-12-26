@@ -1,6 +1,7 @@
 export {
   employeeKey,
   employeesKey,
+  fetchEmployee,
   useEmployee,
   useEmployees,
 } from './api/queries';

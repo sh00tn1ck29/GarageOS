@@ -1,4 +1,6 @@
 export type WorkOrderFormValues = {
+  customerId: string;
+  vehicleId: string;
   customerName: string;
   phone: string;
   email: string;

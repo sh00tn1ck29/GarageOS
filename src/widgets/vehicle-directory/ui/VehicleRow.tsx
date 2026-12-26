@@ -6,6 +6,7 @@ import { mileageLabel, vehicleName, VehicleStatus } from '@/entities/vehicle';
 import { formatOrderDate } from '@/entities/work-order';
 import type { VehicleAction } from '@/features/manage-vehicle';
 import { routePaths } from '@/shared/config/routes';
+import { useCanManage } from '@/shared/model/workspace';
 import { Icon } from '@/shared/ui/icon';
 
 type Props = {
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function VehicleRow({ vehicle, onAction }: Props) {
+  const canManage = useCanManage();
   const menu = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const target = generatePath(routePaths.vehicleDetails, { id: vehicle.id });
@@ -60,30 +62,34 @@ export function VehicleRow({ vehicle, onAction }: Props) {
             <Icon name="eye" />
             View Details
           </Link>
-          <button type="button" onClick={() => select('edit')}>
-            <Icon name="edit" />
-            Edit Vehicle
-          </button>
-          <button
-            type="button"
-            disabled={archived}
-            onClick={() => select('order')}
-          >
-            <Icon name="clipboard" />
-            Create Work Order
-          </button>
-          <button type="button" onClick={() => select('archive')}>
-            <Icon name="car" />
-            {archived ? 'Restore Vehicle' : 'Archive Vehicle'}
-          </button>
-          <button
-            type="button"
-            className="directory__delete"
-            onClick={() => select('delete')}
-          >
-            <Icon name="circleX" />
-            Delete Vehicle
-          </button>
+          {canManage && (
+            <>
+              <button type="button" onClick={() => select('edit')}>
+                <Icon name="edit" />
+                Edit Vehicle
+              </button>
+              <button
+                type="button"
+                disabled={archived}
+                onClick={() => select('order')}
+              >
+                <Icon name="clipboard" />
+                Create Work Order
+              </button>
+              <button type="button" onClick={() => select('archive')}>
+                <Icon name="car" />
+                {archived ? 'Restore Vehicle' : 'Archive Vehicle'}
+              </button>
+              <button
+                type="button"
+                className="directory__delete"
+                onClick={() => select('delete')}
+              >
+                <Icon name="circleX" />
+                Delete Vehicle
+              </button>
+            </>
+          )}
         </div>
       </td>
     </tr>

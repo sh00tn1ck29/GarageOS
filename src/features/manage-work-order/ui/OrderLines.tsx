@@ -7,6 +7,7 @@ import {
   orderCosts,
   validPrice,
 } from '@/entities/work-order';
+import { useWorkspace } from '@/shared/model/workspace';
 import { FormField } from '@/shared/ui/form-field';
 import { Icon } from '@/shared/ui/icon';
 
@@ -23,6 +24,7 @@ export function LineFields({
   name,
   index,
 }: { index: number } & LinesProps) {
+  const workspace = useWorkspace();
   const {
     control,
     register,
@@ -39,7 +41,7 @@ export function LineFields({
         id={path + '-name'}
         label={name === 'parts' ? 'Part Name' : 'Service Name'}
         required
-        maxLength={120}
+        maxLength={workspace ? 160 : 120}
         {...register(`${path}.name`, {
           validate: (value) => Boolean(value.trim()) || 'Enter a name.',
         })}
@@ -50,9 +52,16 @@ export function LineFields({
         label="Quantity"
         type="number"
         min={1}
+        max={workspace ? 2_147_483_647 : undefined}
         required
         {...register(`${path}.quantity`, {
           valueAsNumber: true,
+          max: workspace
+            ? {
+                value: 2_147_483_647,
+                message: 'Maximum quantity is 2,147,483,647.',
+              }
+            : undefined,
           validate: (value) =>
             (Number.isSafeInteger(value) && value > 0) ||
             'Enter a positive whole number.',
@@ -64,10 +73,17 @@ export function LineFields({
         label="Unit Price (PLN)"
         type="number"
         min={0}
+        max={workspace ? 9_999_999_999.99 : undefined}
         step="0.01"
         required
         {...register(`${path}.unitPrice`, {
           valueAsNumber: true,
+          max: workspace
+            ? {
+                value: 9_999_999_999.99,
+                message: 'Price must be below 10,000,000,000 PLN.',
+              }
+            : undefined,
           validate: (value) =>
             validPrice(value) ||
             'Enter a non-negative price with up to two decimals.',

@@ -8,6 +8,7 @@ export type DailyRevenue = {
 
 export type RevenueChartProps = {
   days: Period;
+  today?: Date;
   onPeriodChange: (days: Period) => void;
   locale?: string;
   currency?: string;

@@ -2,33 +2,114 @@ import './WorkOrderForm.scss';
 
 import { useId, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { Link } from 'react-router';
+import { generatePath, Link, useNavigate } from 'react-router';
 
+import type { Customer } from '@/entities/customer';
+import { useCustomers } from '@/entities/customer';
 import { EmployeeSelect } from '@/entities/employee';
 import type { Vehicle } from '@/entities/vehicle';
-import { vehicleName } from '@/entities/vehicle';
+import { useVehicles, vehicleName } from '@/entities/vehicle';
 import { routePaths } from '@/shared/config/routes';
+import { useCanManage, useWorkspace } from '@/shared/model/workspace';
 import { FormField } from '@/shared/ui/form-field';
 import { Icon } from '@/shared/ui/icon';
 
+import { useCreateWorkOrder } from '../api/useCreateWorkOrder';
 import type { WorkOrderFormValues } from '../model/types';
 import { initialValues, workOrderResolver } from '../model/validation';
+import { CustomerFields, VehicleFields } from './DirectoryFields';
 import { WorkOrderOverview } from './WorkOrderOverview';
 
 type WorkOrderFormProps = {
+  customerId?: string;
+  vehicleId?: string;
+  addCustomer?: (select: (row: Customer) => void) => void;
+  addVehicle?: (ownerId: string, select: (row: Vehicle) => void) => void;
   vehicles?: Vehicle[];
   defaults?: Partial<WorkOrderFormValues>;
   onSubmit?: (values: WorkOrderFormValues) => void;
   onCancel?: () => void;
 };
 
-export function WorkOrderForm({
+type Directory = {
+  workshopId: string;
+  customers: Customer[];
+  vehicles: Vehicle[];
+};
+
+export function WorkOrderForm(props: WorkOrderFormProps) {
+  const workspace = useWorkspace();
+  const allowed = useCanManage();
+  if (!allowed)
+    return (
+      <p role="alert" className="record-message">
+        Only workshop managers and owners can create orders.
+      </p>
+    );
+  return workspace ? (
+    <DirectoryOrderForm {...props} workshopId={workspace.id} />
+  ) : (
+    <OrderEditor {...props} />
+  );
+}
+
+function DirectoryOrderForm({
+  workshopId,
+  ...props
+}: WorkOrderFormProps & { workshopId: string }) {
+  const customers = useCustomers();
+  const vehicles = useVehicles();
+  if (!customers.data || !vehicles.data) {
+    if (customers.isError || vehicles.isError) {
+      return (
+        <div role="alert" className="record-message">
+          Unable to load customers and vehicles.
+          <button
+            type="button"
+            className="record-button"
+            onClick={() => {
+              if (customers.isError) void customers.refetch();
+              if (vehicles.isError) void vehicles.refetch();
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      );
+    }
+    return (
+      <p className="record-message" role="status">
+        Loading customers and vehicles…
+      </p>
+    );
+  }
+  return (
+    <OrderEditor
+      {...props}
+      directory={{
+        workshopId,
+        customers: customers.data,
+        vehicles: vehicles.data.filter((row) => row.status !== 'archived'),
+      }}
+    />
+  );
+}
+
+function OrderEditor({
+  directory,
+  customerId,
+  vehicleId,
+  addCustomer,
+  addVehicle,
   vehicles,
   defaults,
   onSubmit,
   onCancel,
-}: WorkOrderFormProps) {
+}: WorkOrderFormProps & { directory?: Directory }) {
   const id = useId();
+  const navigate = useNavigate();
+  const create = useCreateWorkOrder();
+  const submitting = create.isPending || create.isSuccess;
   const single = vehicles?.length === 1 ? vehicles[0] : undefined;
   function vehicleValues(vehicle?: Vehicle) {
     return {
@@ -39,20 +120,74 @@ export function WorkOrderForm({
       mileage: vehicle ? String(vehicle.mileage) : '',
     };
   }
+  const initialCars =
+    directory?.vehicles.filter((row) => row.ownerId === customerId) ?? [];
+  const initialCar = vehicleId
+    ? initialCars.find((row) => row.id === vehicleId)
+    : initialCars.length === 1
+      ? initialCars[0]
+      : undefined;
   const {
     register,
     setValue,
     handleSubmit,
     control,
     formState: { errors },
-  } = useForm<WorkOrderFormValues>({
-    defaultValues: { ...initialValues, ...vehicleValues(single), ...defaults },
+  } = useForm<WorkOrderFormValues, boolean>({
+    defaultValues: directory
+      ? {
+          ...initialValues,
+          customerId: customerId ?? '',
+          vehicleId: initialCar?.id ?? '',
+          mileage: initialCar ? String(initialCar.mileage) : '',
+        }
+      : { ...initialValues, ...vehicleValues(single), ...defaults },
     resolver: workOrderResolver,
+    context: Boolean(directory),
   });
+  const [ownerId, carId] = useWatch({
+    control,
+    name: ['customerId', 'vehicleId'],
+  });
+  const customer = directory?.customers.find((row) => row.id === ownerId);
+  const cars =
+    directory?.vehicles.filter((row) => row.ownerId === ownerId) ?? [];
+  const car = cars.find((row) => row.id === carId);
   const scheduledDate = useWatch({ control, name: 'scheduledDate' });
   const [checked, setChecked] = useState(false);
 
+  function chooseVehicle(row?: Vehicle) {
+    setValue('vehicleId', row?.id ?? '', {
+      shouldValidate: Boolean(errors.vehicleId),
+    });
+    setValue('mileage', row ? String(row.mileage) : '', {
+      shouldValidate: Boolean(errors.mileage),
+    });
+    if (create.isError) create.reset();
+  }
+  function chooseCustomer(row?: Customer) {
+    setValue('customerId', row?.id ?? '', {
+      shouldValidate: Boolean(errors.customerId),
+    });
+    const available = directory?.vehicles.filter((v) => v.ownerId === row?.id);
+    chooseVehicle(available?.length === 1 ? available[0] : undefined);
+  }
+
   function submit(values: WorkOrderFormValues) {
+    if (directory) {
+      if (submitting || !customer || !car) return;
+      create.mutate(
+        { workshopId: directory.workshopId, values },
+        {
+          onSuccess: (orderId) => {
+            void navigate(
+              generatePath(routePaths.orderDetails, { id: orderId }),
+            );
+          },
+        },
+      );
+      return;
+    }
     onSubmit?.(values);
     setChecked(true);
   }
@@ -69,10 +204,14 @@ export function WorkOrderForm({
     <form
       className="work-order-form"
       onSubmit={handleSubmit(submit)}
-      onChange={() => setChecked(false)}
+      aria-busy={submitting}
+      onChange={() => {
+        setChecked(false);
+        if (create.isError) create.reset();
+      }}
       noValidate
     >
-      <div className="work-order-form__sections">
+      <fieldset className="work-order-form__sections" disabled={submitting}>
         <section
           className="work-order-form__section"
           aria-labelledby={id + '-customer'}
@@ -83,32 +222,52 @@ export function WorkOrderForm({
             </span>
             <div>
               <h2 id={id + '-customer'}>Customer details</h2>
-              <p>Contact information for this work order.</p>
+              <p>
+                {directory
+                  ? 'Choose a customer from the workshop directory.'
+                  : 'Contact information for this work order.'}
+              </p>
             </div>
           </div>
           <div className="work-order-form__fields">
-            <FormField
-              {...input('customerName')}
-              label="Full name"
-              autoComplete="name"
-              maxLength={120}
-              required
-            />
-            <FormField
-              {...input('phone')}
-              label="Phone number"
-              type="tel"
-              autoComplete="tel"
-              maxLength={25}
-              required
-            />
-            <FormField
-              {...input('email')}
-              label="Email address"
-              type="email"
-              autoComplete="email"
-              maxLength={254}
-            />
+            {directory ? (
+              <CustomerFields
+                id={id}
+                control={control}
+                rows={directory.customers}
+                current={customer}
+                locked={Boolean(customerId)}
+                choose={chooseCustomer}
+                add={
+                  addCustomer ? () => addCustomer(chooseCustomer) : undefined
+                }
+              />
+            ) : (
+              <>
+                <FormField
+                  {...input('customerName')}
+                  label="Full name"
+                  autoComplete="name"
+                  maxLength={120}
+                  required
+                />
+                <FormField
+                  {...input('phone')}
+                  label="Phone number"
+                  type="tel"
+                  autoComplete="tel"
+                  maxLength={25}
+                  required
+                />
+                <FormField
+                  {...input('email')}
+                  label="Email address"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                />
+              </>
+            )}
           </div>
         </section>
 
@@ -126,65 +285,88 @@ export function WorkOrderForm({
             </div>
           </div>
           <div className="work-order-form__fields">
-            {vehicles && vehicles.length > 0 && (
-              <div className="form-field work-order-form__wide">
-                <label htmlFor={id + '-registered'}>Registered vehicle</label>
-                <select
-                  id={id + '-registered'}
-                  defaultValue={single?.id ?? ''}
-                  onChange={(event) => {
-                    const selected = vehicles.find(
-                      (vehicle) => vehicle.id === event.target.value,
-                    );
-                    const values = vehicleValues(selected);
-                    for (const key of Object.keys(
-                      values,
-                    ) as (keyof typeof values)[])
-                      setValue(key, values[key], {
-                        shouldDirty: true,
-                        shouldValidate: Boolean(errors[key]),
-                      });
-                  }}
-                >
-                  <option value="">Enter vehicle details manually</option>
-                  {vehicles.map((row) => (
-                    <option key={row.id} value={row.id}>
-                      {vehicleName(row)} · {row.registration}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            {directory ? (
+              <VehicleFields
+                id={id}
+                control={control}
+                rows={cars}
+                onLeave={onCancel}
+                current={car}
+                locked={Boolean(vehicleId)}
+                customer={customer}
+                choose={chooseVehicle}
+                add={
+                  customer && addVehicle
+                    ? () => addVehicle(customer.id, chooseVehicle)
+                    : undefined
+                }
+              />
+            ) : (
+              <>
+                {vehicles && vehicles.length > 0 && (
+                  <div className="form-field work-order-form__wide">
+                    <label htmlFor={id + '-registered'}>
+                      Registered vehicle
+                    </label>
+                    <select
+                      id={id + '-registered'}
+                      defaultValue={single?.id ?? ''}
+                      onChange={(event) => {
+                        const selected = vehicles.find(
+                          (vehicle) => vehicle.id === event.target.value,
+                        );
+                        const values = vehicleValues(selected);
+                        for (const key of Object.keys(
+                          values,
+                        ) as (keyof typeof values)[])
+                          setValue(key, values[key], {
+                            shouldDirty: true,
+                            shouldValidate: Boolean(errors[key]),
+                          });
+                      }}
+                    >
+                      <option value="">Enter vehicle details manually</option>
+                      {vehicles.map((row) => (
+                        <option key={row.id} value={row.id}>
+                          {vehicleName(row)} · {row.registration}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <FormField
+                  {...input('make')}
+                  label="Make"
+                  autoComplete="off"
+                  maxLength={60}
+                  required
+                />
+                <FormField
+                  {...input('model')}
+                  label="Model"
+                  autoComplete="off"
+                  maxLength={80}
+                  required
+                />
+                <FormField
+                  {...input('registration')}
+                  label="Registration number"
+                  autoComplete="off"
+                  maxLength={20}
+                  required
+                />
+                <FormField
+                  {...input('vin')}
+                  label="VIN"
+                  autoComplete="off"
+                  maxLength={17}
+                />
+              </>
             )}
-            <FormField
-              {...input('make')}
-              label="Make"
-              autoComplete="off"
-              maxLength={60}
-              required
-            />
-            <FormField
-              {...input('model')}
-              label="Model"
-              autoComplete="off"
-              maxLength={80}
-              required
-            />
-            <FormField
-              {...input('registration')}
-              label="Registration number"
-              autoComplete="off"
-              maxLength={20}
-              required
-            />
-            <FormField
-              {...input('vin')}
-              label="VIN"
-              autoComplete="off"
-              maxLength={17}
-            />
             <FormField
               {...input('mileage')}
               label="Mileage (km)"
+              disabled={Boolean(directory && !car)}
               inputMode="numeric"
               autoComplete="off"
               maxLength={10}
@@ -289,12 +471,17 @@ export function WorkOrderForm({
             />
           </div>
         </section>
-      </div>
+      </fieldset>
 
-      <WorkOrderOverview control={control} />
+      <WorkOrderOverview control={control} customer={customer} vehicle={car} />
 
       <div className="work-order-form__footer">
         <div className="work-order-form__feedback" aria-live="polite">
+          {create.isError && (
+            <p role="alert" className="work-order-form__error-message">
+              {create.error.message}
+            </p>
+          )}
           {Object.keys(errors).length > 0 && (
             <p className="work-order-form__error-message" role="alert">
               Please correct the highlighted fields.
@@ -310,11 +497,12 @@ export function WorkOrderForm({
           )}
         </div>
         <div className="work-order-form__buttons">
-          {onCancel ? (
+          {onCancel || submitting ? (
             <button
               className="work-order-form__cancel"
               type="button"
               onClick={onCancel}
+              disabled={submitting}
             >
               Cancel
             </button>
@@ -326,9 +514,17 @@ export function WorkOrderForm({
               Cancel
             </Link>
           )}
-          <button className="work-order-form__submit" type="submit">
+          <button
+            className="work-order-form__submit"
+            type="submit"
+            disabled={submitting || Boolean(directory && (!customer || !car))}
+          >
             <Icon name="circleCheck" />
-            Check details
+            {submitting
+              ? 'Saving…'
+              : directory
+                ? 'Create work order'
+                : 'Check details'}
           </button>
         </div>
       </div>

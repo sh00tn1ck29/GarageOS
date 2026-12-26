@@ -5,6 +5,7 @@ import type { Customer } from '@/entities/customer';
 import { customerName } from '@/entities/customer';
 import { formatMoney } from '@/entities/work-order';
 import { routePaths } from '@/shared/config/routes';
+import { useCanManage } from '@/shared/model/workspace';
 import { Icon } from '@/shared/ui/icon';
 
 type Action = 'edit' | 'delete' | 'order';
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function CustomerRow({ customer, onAction }: Props) {
+  const canManage = useCanManage();
   const menu = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const target = generatePath(routePaths.customerDetails, { id: customer.id });
@@ -49,31 +51,35 @@ export function CustomerRow({ customer, onAction }: Props) {
             <Icon name="eye" />
             View Details
           </Link>
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => select('edit')}
-          >
-            <Icon name="edit" />
-            Edit Customer
-          </button>
-          <button
-            className="directory__delete"
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => select('delete')}
-          >
-            <Icon name="circleX" />
-            Delete Customer
-          </button>
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => select('order')}
-          >
-            <Icon name="clipboard" />
-            Create Work Order
-          </button>
+          {canManage && (
+            <>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => select('edit')}
+              >
+                <Icon name="edit" />
+                Edit Customer
+              </button>
+              <button
+                className="directory__delete"
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => select('delete')}
+              >
+                <Icon name="circleX" />
+                Delete Customer
+              </button>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => select('order')}
+              >
+                <Icon name="clipboard" />
+                Create Work Order
+              </button>
+            </>
+          )}
         </div>
       </td>
     </tr>

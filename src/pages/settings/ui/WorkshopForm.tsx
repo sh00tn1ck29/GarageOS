@@ -2,72 +2,60 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import type { Workshop } from '@/entities/workshop';
-import { useWorkshopStore, validateWorkshopField } from '@/entities/workshop';
-import { FormField } from '@/shared/ui/form-field';
-
-const fields = [
-  ['name', 'Workshop Name', 'text', 'organization', 120],
-  ['address', 'Workshop Address', 'text', 'street-address', 240],
-  ['phone', 'Contact Phone', 'tel', 'tel', 25],
-  ['email', 'Contact Email', 'email', 'email', 254],
-] as const;
+import { useWorkshopStore, WorkshopFields } from '@/entities/workshop';
+import { useWorkspaceSession } from '@/shared/model/workspace';
 
 export function WorkshopForm() {
-  const workshop = useWorkshopStore((state) => state.workshop);
+  const session = useWorkspaceSession();
+  const readOnly = Boolean(session && session.current.role !== 'owner');
+  const local = useWorkshopStore((state) => state.workshop);
   const saveWorkshop = useWorkshopStore((state) => state.saveWorkshop);
   const [result, setResult] = useState<'saved' | 'error' | null>(null);
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<Workshop>({ defaultValues: workshop });
-
-  function submit(values: Workshop) {
-    if (!saveWorkshop(values)) {
+  const { name, address, phone, email } = session?.current ?? local;
+  const form = useForm<Workshop>({
+    defaultValues: { name, address, phone, email },
+  });
+  async function submit(values: Workshop) {
+    if (readOnly) return;
+    try {
+      if (session) await session.updateWorkshop(values);
+      else if (!saveWorkshop(values)) throw new Error('Storage unavailable');
+      form.reset(values);
+      setResult('saved');
+    } catch {
       setResult('error');
-      return;
     }
-    reset(values);
-    setResult('saved');
   }
-
   return (
     <form
       className="record-panel record-form record-form--compact settings__panel settings__workshop"
       aria-labelledby="workshop-heading"
       noValidate
-      onSubmit={handleSubmit(submit)}
+      onSubmit={form.handleSubmit(submit)}
       onChange={() => setResult(null)}
     >
       <h2 id="workshop-heading">Workshop Information</h2>
       <div className="record-form__grid">
-        {fields.map(([name, label, type, autoComplete, maxLength]) => (
-          <FormField
-            key={name}
-            id={'workshop-' + name}
-            label={label}
-            type={type}
-            autoComplete={autoComplete}
-            maxLength={maxLength}
-            required
-            error={errors[name]?.message}
-            {...register(name, {
-              setValueAs: (value: string) => value.trim(),
-              validate: (value) => validateWorkshopField(name, value),
-            })}
-          />
-        ))}
+        <WorkshopFields form={form} readOnly={readOnly} />
       </div>
       <div className="settings__save">
-        <button type="submit" className="record-button record-button--primary">
-          Save Workshop Settings
-        </button>
+        {readOnly ? (
+          <p>Only the workshop owner can change these details.</p>
+        ) : (
+          <button
+            type="submit"
+            disabled={form.formState.isSubmitting}
+            className="record-button record-button--primary"
+          >
+            {form.formState.isSubmitting ? 'Saving…' : 'Save Workshop Settings'}
+          </button>
+        )}
         {result === 'saved' && <p role="status">Workshop settings saved.</p>}
         {result === 'error' && (
           <p role="alert" className="form-field__error">
-            Unable to save workshop settings. Check your browser storage and try
-            again.
+            {session
+              ? 'Unable to save workshop settings. Check your connection and permissions.'
+              : 'Unable to save workshop settings. Check your browser storage and try again.'}
           </p>
         )}
       </div>

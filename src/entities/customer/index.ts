@@ -1,6 +1,7 @@
 export {
   customerKey,
   customersKey,
+  fetchCustomer,
   useCustomer,
   useCustomers,
 } from './api/queries';

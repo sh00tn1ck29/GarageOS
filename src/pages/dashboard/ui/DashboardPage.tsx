@@ -4,7 +4,8 @@ import { useState } from 'react';
 
 import { NewWorkOrderButton } from '@/features/create-work-order';
 import { mocksEnabled } from '@/shared/config/api';
-import { calendarDate } from '@/shared/lib/calendarDate';
+import { calendarDate, workshopToday } from '@/shared/lib/calendarDate';
+import { useWorkspace } from '@/shared/model/workspace';
 import { Icon } from '@/shared/ui/icon';
 import { RecentWorkOrders } from '@/widgets/recent-work-orders';
 import type { RevenuePeriod } from '@/widgets/revenue-chart';
@@ -16,7 +17,9 @@ import { useDashboardData } from '../api/useDashboardData';
 
 export function DashboardPage() {
   const [days, setDays] = useState<RevenuePeriod>(30);
-  const today = new Date();
+  const workshop = useWorkspace();
+  const today = workshopToday(workshop?.timezone);
+  const showRevenue = workshop?.role !== 'mechanic';
   const range = {
     from: calendarDate(today, 1 - days),
     to: calendarDate(today),
@@ -51,12 +54,38 @@ export function DashboardPage() {
             <Icon name="calendar" />
             <time dateTime={range.to}>{dateLabel}</time>
           </div>
+          {!showRevenue && (
+            <select
+              className="dashboard-page__date"
+              aria-label="Dashboard date range"
+              value={days}
+              onChange={(e) => setDays(Number(e.target.value) as RevenuePeriod)}
+            >
+              {[7, 30, 90].map((period) => (
+                <option key={period} value={period}>
+                  Last {period} days
+                </option>
+              ))}
+            </select>
+          )}
           <NewWorkOrderButton />
         </div>
       </div>
-      <WorkshopStatistics {...statistics} />
+      <WorkshopStatistics
+        {...statistics}
+        currency={workshop?.currency}
+        showRevenue={showRevenue}
+      />
       <div className="dashboard-page__charts">
-        <RevenueChart {...revenue} days={days} onPeriodChange={setDays} />
+        {showRevenue && (
+          <RevenueChart
+            {...revenue}
+            today={today}
+            currency={workshop?.currency}
+            days={days}
+            onPeriodChange={setDays}
+          />
+        )}
         <WorkOrderStatus {...orderStatus} range={range} />
       </div>
       <RecentWorkOrders {...recentOrders} />

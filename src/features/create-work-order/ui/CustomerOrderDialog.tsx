@@ -3,6 +3,7 @@ import { customerName } from '@/entities/customer';
 import { useVehicles } from '@/entities/vehicle';
 import { Dialog } from '@/shared/ui/dialog';
 
+import { useCreatingOrder } from '../api/useCreateWorkOrder';
 import { WorkOrderForm } from './WorkOrderForm';
 
 export function CustomerOrderDialog({
@@ -13,12 +14,14 @@ export function CustomerOrderDialog({
   onClose: () => void;
 }) {
   const { data = [], isLoading, isError, refetch } = useVehicles();
+  const saving = useCreatingOrder();
   const vehicles = data.filter(
     (row) => row.ownerId === customer.id && row.status !== 'archived',
   );
   return (
     <Dialog
       id="customer-order"
+      busy={saving}
       title="Create Work Order"
       description={customerName(customer) + ' · ' + customer.code}
       size="large"
@@ -39,6 +42,7 @@ export function CustomerOrderDialog({
         </div>
       ) : (
         <WorkOrderForm
+          customerId={customer.id}
           onCancel={onClose}
           defaults={{
             customerName: customerName(customer),

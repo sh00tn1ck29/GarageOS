@@ -1,15 +1,25 @@
 import type { Control } from 'react-hook-form';
 import { useWatch } from 'react-hook-form';
 
+import type { Customer } from '@/entities/customer';
+import { customerName as fullName } from '@/entities/customer';
 import { employeeName, useEmployees } from '@/entities/employee';
+import type { Vehicle } from '@/entities/vehicle';
+import { vehicleName } from '@/entities/vehicle';
 
 import type { WorkOrderFormValues } from '../model/types';
 
 type WorkOrderOverviewProps = {
-  control: Control<WorkOrderFormValues>;
+  control: Control<WorkOrderFormValues, boolean>;
+  customer?: Customer;
+  vehicle?: Vehicle;
 };
 
-export function WorkOrderOverview({ control }: WorkOrderOverviewProps) {
+export function WorkOrderOverview({
+  control,
+  customer,
+  vehicle,
+}: WorkOrderOverviewProps) {
   const [
     customerName,
     make,
@@ -45,18 +55,28 @@ export function WorkOrderOverview({ control }: WorkOrderOverviewProps) {
         <dl className="work-order-form__summary">
           <div>
             <dt>Customer</dt>
-            <dd>{customerName.trim() || 'Not specified'}</dd>
+            <dd>
+              {customer
+                ? fullName(customer)
+                : customerName.trim() || 'Not specified'}
+            </dd>
           </div>
           <div>
             <dt>Vehicle</dt>
             <dd>
-              {[make.trim(), model.trim()].filter(Boolean).join(' ') ||
-                'Not specified'}
+              {vehicle
+                ? vehicleName(vehicle)
+                : [make.trim(), model.trim()].filter(Boolean).join(' ') ||
+                  'Not specified'}
             </dd>
           </div>
           <div>
             <dt>Registration</dt>
-            <dd>{registration.trim().toUpperCase() || 'Not specified'}</dd>
+            <dd>
+              {vehicle?.registration ||
+                registration.trim().toUpperCase() ||
+                'Not specified'}
+            </dd>
           </div>
           <div>
             <dt>Priority</dt>

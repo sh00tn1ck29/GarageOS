@@ -75,9 +75,12 @@ export function filterWorkOrders(
     if (filters.to && order.startDate > filters.to) return false;
     return (
       !search ||
-      [order.id, order.customer, order.vehicle, order.registration].some(
-        (value) => normalize(value).includes(search),
-      )
+      [
+        order.orderNumber ?? order.id,
+        order.customer,
+        order.vehicle,
+        order.registration,
+      ].some((value) => normalize(value).includes(search))
     );
   });
 }

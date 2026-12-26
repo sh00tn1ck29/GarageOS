@@ -1,4 +1,5 @@
 export {
+  fetchVehicle,
   useVehicle,
   useVehicles,
   vehicleKey,

@@ -75,6 +75,10 @@
     gap: 1rem;
     grid-template-columns: minmax(0, 1fr);
   }
+  &__editor input[readonly] {
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+  }
   &__lines {
     border-top: 1px solid var(--color-border);
     padding-top: 1rem;

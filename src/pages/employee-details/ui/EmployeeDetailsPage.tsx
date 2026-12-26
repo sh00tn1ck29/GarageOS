@@ -13,6 +13,7 @@ import {
 import { EmployeeDialog } from '@/features/manage-employee';
 import { apiBaseUrl } from '@/shared/config/api';
 import { routePaths } from '@/shared/config/routes';
+import { useCanManage, useWorkspace } from '@/shared/model/workspace';
 import { RecordTabs } from '@/shared/ui/record-tabs';
 
 import { EmployeeOrders } from './EmployeeOrders';
@@ -23,6 +24,7 @@ const tabs = [
 ] as const;
 
 function Profile({ employee }: { employee: Employee }) {
+  const canManage = useCanManage();
   const [editing, setEditing] = useState(false);
   const [params] = useSearchParams();
   const { state } = useLocation();
@@ -34,14 +36,16 @@ function Profile({ employee }: { employee: Employee }) {
           <h1>{employeeName(employee)}</h1>
           <p>{employee.specialization} · Employee Profile</p>
         </div>
-        <button
-          type="button"
-          className="record-button record-button--primary"
-          aria-haspopup="dialog"
-          onClick={() => setEditing(true)}
-        >
-          Edit Employee
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            className="record-button record-button--primary"
+            aria-haspopup="dialog"
+            onClick={() => setEditing(true)}
+          >
+            Edit Employee
+          </button>
+        )}
       </div>
       <div className="record-profile__content">
         <section className="record-panel record-profile__wide">
@@ -94,7 +98,7 @@ function Profile({ employee }: { employee: Employee }) {
       >
         Back to Employees
       </Link>
-      {editing && (
+      {canManage && editing && (
         <EmployeeDialog employee={employee} onClose={() => setEditing(false)} />
       )}
     </div>
@@ -103,6 +107,7 @@ function Profile({ employee }: { employee: Employee }) {
 
 export function EmployeeDetailsPage() {
   const { id = '' } = useParams();
+  const workspace = useWorkspace();
   const { data, isLoading, isError, refetch } = useEmployee(id);
   if (data) return <Profile employee={data} key={data.id} />;
   return (
@@ -122,7 +127,9 @@ export function EmployeeDetailsPage() {
         </>
       ) : (
         <p role="status">
-          {apiBaseUrl ? 'Employee not found.' : 'Employee data is unavailable.'}
+          {workspace || apiBaseUrl
+            ? 'Employee not found.'
+            : 'Employee data is unavailable.'}
         </p>
       )}
       <Link to={routePaths.employees}>Back to Employees</Link>

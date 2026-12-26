@@ -9,6 +9,7 @@ import { VehicleOrderDialog } from '@/features/create-work-order';
 import type { VehicleAction } from '@/features/manage-vehicle';
 import { VehicleDialog } from '@/features/manage-vehicle';
 import { apiBaseUrl } from '@/shared/config/api';
+import { useCanManage, useWorkspace } from '@/shared/model/workspace';
 import { DirectoryTable } from '@/shared/ui/directory-table';
 import { Icon } from '@/shared/ui/icon';
 import { Pagination } from '@/shared/ui/pagination';
@@ -20,6 +21,8 @@ type Selection =
   { action: 'add' } | { action: VehicleAction | 'order'; vehicle: Vehicle };
 
 export function VehicleDirectory({ ownerId }: { ownerId?: string }) {
+  const canManage = useCanManage();
+  const workspace = useWorkspace();
   const { data = [], isLoading, isError, refetch } = useVehicles();
   const vehicles = ownerId
     ? data.filter((row) => row.ownerId === ownerId)
@@ -41,11 +44,11 @@ export function VehicleDirectory({ ownerId }: { ownerId?: string }) {
     }
     setParams(next, { replace: !('page' in values), preventScrollReset: true });
   }
-  const addButton = (
+  const addButton = canManage && (
     <button
       className="record-button record-button--primary"
       type="button"
-      disabled={!apiBaseUrl}
+      disabled={!workspace && !apiBaseUrl}
       onClick={() => setSelection({ action: 'add' })}
       aria-haspopup="dialog"
     >
@@ -165,7 +168,8 @@ export function VehicleDirectory({ ownerId }: { ownerId?: string }) {
           </>
         )}
       </section>
-      {selection &&
+      {canManage &&
+        selection &&
         (selection.action === 'order' ? (
           <VehicleOrderDialog vehicle={selection.vehicle} onClose={close} />
         ) : (

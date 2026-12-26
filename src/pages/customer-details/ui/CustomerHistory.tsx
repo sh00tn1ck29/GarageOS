@@ -1,9 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import type { OrderSort, WorkOrderListItem } from '@/entities/work-order';
-import { sortOrders, WorkOrdersTable } from '@/entities/work-order';
-import { getJson } from '@/shared/api/getJson';
+import type { OrderSort } from '@/entities/work-order';
+import {
+  sortOrders,
+  useOrderList,
+  WorkOrdersTable,
+} from '@/entities/work-order';
 
 export function CustomerHistory({ id }: { id: string }) {
   const [sort, setSort] = useState<OrderSort | null>(null);
@@ -12,14 +14,7 @@ export function CustomerHistory({ id }: { id: string }) {
     isLoading,
     isError,
     refetch,
-  } = useQuery({
-    queryKey: ['customers', 'orders', id],
-    queryFn: ({ signal }) =>
-      getJson<WorkOrderListItem[]>(
-        '/work-orders?customerId=' + encodeURIComponent(id),
-        signal,
-      ),
-  });
+  } = useOrderList({ customerId: id });
   return (
     <section
       className="record-panel record-profile__wide record-profile__orders"

@@ -27,6 +27,7 @@
   }
 
   &__panel {
+    overflow-wrap: anywhere;
     padding: 1.25rem;
     > p {
       margin-top: 0.1875rem;

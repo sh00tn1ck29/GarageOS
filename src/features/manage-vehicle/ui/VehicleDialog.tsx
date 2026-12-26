@@ -1,18 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 
-import type { Vehicle, VehicleFields, VehicleOwner } from '@/entities/vehicle';
+import type { Vehicle, VehicleFields } from '@/entities/vehicle';
 import {
   fuels,
   transmissions,
   vehicleName,
   vinPattern,
 } from '@/entities/vehicle';
-import { getJson } from '@/shared/api/getJson';
 import { Dialog } from '@/shared/ui/dialog';
 import { FormField } from '@/shared/ui/form-field';
 
 import { useSaveVehicle } from '../api/useSaveVehicle';
+import { useVehicleOwners } from '../api/useVehicleOwners';
 
 export type VehicleAction = 'edit' | 'notes' | 'archive' | 'delete';
 type Props = {
@@ -20,7 +19,7 @@ type Props = {
   vehicle?: Vehicle;
   ownerId?: string;
   onClose: () => void;
-  onAdded?: () => void;
+  onAdded?: (vehicle: Vehicle) => void;
 };
 
 const titles = {
@@ -44,11 +43,7 @@ export function VehicleDialog({
   const blocked = action === 'delete' && Boolean(vehicle?.orderCount);
   const title =
     action === 'archive' && archived ? 'Restore Vehicle' : titles[action];
-  const owners = useQuery({
-    queryKey: ['vehicle-owners'],
-    queryFn: ({ signal }) => getJson<VehicleOwner[]>('/vehicle-owners', signal),
-    enabled: adding,
-  });
+  const owners = useVehicleOwners(adding);
   const save = useSaveVehicle(vehicle?.id);
   const {
     register,
@@ -99,8 +94,8 @@ export function VehicleDialog({
                 notes: fields.notes.trim(),
               };
     save.mutate(changes, {
-      onSuccess: () => {
-        if (adding) onAdded?.();
+      onSuccess: (row) => {
+        if (adding && row) onAdded?.(row);
         onClose();
       },
     });
@@ -119,6 +114,8 @@ export function VehicleDialog({
         {...register(name, {
           validate: (value) => {
             if (!value.trim()) return 'This field is required.';
+            if (name === 'registration' && !value.replace(/[\s-]/g, ''))
+              return 'Enter a valid registration plate.';
             if (name === 'vin' && !vinPattern.test(value.trim()))
               return 'Use 17 letters and digits, excluding I, O and Q.';
             return true;
@@ -191,8 +188,10 @@ export function VehicleDialog({
                 {...register('mileage', {
                   valueAsNumber: true,
                   validate: (value) =>
-                    (Number.isSafeInteger(value) && value >= 0) ||
-                    'Enter a non-negative whole number.',
+                    (Number.isSafeInteger(value) &&
+                      value >= 0 &&
+                      value <= 9_999_999_999) ||
+                    'Enter whole kilometres from 0 to 9,999,999,999.',
                 })}
                 error={errors.mileage?.message}
               />

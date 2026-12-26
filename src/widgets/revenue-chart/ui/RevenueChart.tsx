@@ -16,7 +16,11 @@ export function RevenueChart(props: RevenueChartProps) {
     locale = 'en-GB',
     currency = 'PLN',
   } = props;
-  const series = revenueSeries(status === 'ready' ? props.data : [], days);
+  const series = revenueSeries(
+    status === 'ready' ? props.data : [],
+    days,
+    props.today,
+  );
   const hasRevenue = series.some(({ revenue }) => revenue !== null);
   const loading = <p role="status">Loading revenue…</p>;
 

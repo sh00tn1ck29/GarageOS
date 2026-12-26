@@ -1,0 +1,207 @@
+@use '@/shared/styles/mixins';
+
+.access {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: clamp(1rem, 4vw, 4rem);
+  background: var(--color-background);
+  font-size: 0.875rem;
+  &__card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(24rem, 0.97fr);
+    grid-template-rows: auto 1fr;
+    position: relative;
+    width: min(100%, 64rem);
+    min-height: 35rem;
+    overflow: hidden;
+    border-radius: 1.125rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    box-shadow: 0 1.75rem 5rem #0002;
+  }
+  &__brand {
+    z-index: 1;
+    grid-area: 1/1;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: #fafafa;
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    padding: 2rem 2.25rem 0;
+    strong {
+      color: #f97316;
+      font-weight: 600;
+    }
+    span {
+      display: grid;
+      place-items: center;
+      width: 2.5rem;
+      height: 2.5rem;
+      background: #f97316;
+      color: #15161a;
+      border-radius: 0.75rem;
+    }
+    svg {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+  }
+  &__art {
+    grid-area: 1/1/3/2;
+    display: grid;
+    align-items: center;
+    position: relative;
+    background:
+      linear-gradient(#ffffff07 1px, transparent 1px) 50% 50% / 2rem 2rem,
+      linear-gradient(90deg, #ffffff07 1px, transparent 1px) 50% 50% / 2rem 2rem,
+      radial-gradient(ellipse at 50% 52%, #ff83291c, transparent 68%),
+      #15161a;
+    border-right: 1px solid #ffffff0f;
+    img {
+      width: 100%;
+      height: auto;
+    }
+  }
+  &__caption {
+    position: absolute;
+    inset: auto 2.25rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #a1a1aa;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    gap: 1rem;
+    &::before {
+      content: '';
+      flex: 1;
+      background: #ffffff20;
+      height: 1px;
+    }
+    span:first-child {
+      order: -1;
+    }
+  }
+  &__body {
+    grid-area: 1/2/3/3;
+    padding: clamp(2rem, 4vw, 4rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.5rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    h1 {
+      letter-spacing: -0.04em;
+      margin-bottom: 0.5rem;
+    }
+    p:not([role='alert']) {
+      color: var(--color-text-secondary);
+    }
+    input {
+      padding-block: 0.625rem;
+    }
+    label > [aria-hidden] {
+      display: none;
+    }
+    .record-button--primary {
+      min-height: 3rem;
+      padding-inline: 1.25rem;
+    }
+    .record-button {
+      white-space: normal;
+    }
+  }
+  &__form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.125rem;
+  }
+  &__link,
+  &__eye {
+    @include mixins.focus-ring;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    font-weight: 600;
+    color: var(--color-primary);
+    padding: 0;
+    &:disabled {
+      opacity: 0.55;
+    }
+  }
+  &__link:hover {
+    text-decoration: underline;
+  }
+  &__password {
+    position: relative;
+    input {
+      padding-right: 3rem;
+    }
+  }
+  &__eye {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    display: grid;
+    place-items: center;
+    color: var(--color-text-secondary);
+    &[aria-pressed='true'] {
+      color: var(--color-primary);
+    }
+  }
+  &__forgot {
+    justify-self: end;
+    margin-top: -0.5rem;
+    font-size: 0.8125rem;
+  }
+  &__switch {
+    text-align: center;
+  }
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  &__choices {
+    display: grid;
+    gap: 0.625rem;
+    .record-button {
+      justify-content: space-between;
+      text-align: left;
+    }
+    small {
+      color: var(--color-text-secondary);
+      display: block;
+      text-transform: capitalize;
+    }
+    svg {
+      flex-shrink: 0;
+    }
+  }
+  @media (max-width: 48rem) {
+    &__card {
+      display: flex;
+      flex-direction: column;
+      max-width: 29rem;
+      min-height: auto;
+    }
+    &__art {
+      display: none;
+    }
+    &__brand {
+      color: var(--color-text-primary);
+      padding: 1.5rem 1.5rem 0;
+    }
+    &__body {
+      padding: 2rem 1.5rem;
+    }
+  }
+}

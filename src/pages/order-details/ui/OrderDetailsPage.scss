@@ -66,6 +66,9 @@
       background: var(--color-primary-hover);
     }
   }
+  &__payment {
+    margin-top: 1rem;
+  }
   a,
   &__mechanic {
     @include mixins.focus-ring;

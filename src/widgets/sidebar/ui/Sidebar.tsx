@@ -5,13 +5,16 @@ import { Link, NavLink } from 'react-router';
 import { useWorkshopStore } from '@/entities/workshop';
 import { routePaths } from '@/shared/config/routes';
 import { useUiStore } from '@/shared/model/useUiStore';
+import { useWorkspace } from '@/shared/model/workspace';
 import { Icon } from '@/shared/ui/icon';
 
 import { navigationGroups } from '../config/navigation';
 
 export function Sidebar() {
   const collapsed = useUiStore((state) => state.sidebarCollapsed);
-  const workshopName = useWorkshopStore((state) => state.workshop.name);
+  const workspace = useWorkspace();
+  const localName = useWorkshopStore((state) => state.workshop.name);
+  const workshopName = workspace?.name ?? localName;
   return (
     <aside
       id="sidebar"
@@ -72,7 +75,11 @@ export function Sidebar() {
         </span>
         <div className="sidebar__workspace-details">
           <p className="sidebar__workspace-name">{workshopName}</p>
-          <p className="sidebar__workspace-description">Shop workspace</p>
+          <p className="sidebar__workspace-description">
+            {workspace
+              ? workspace.role[0]?.toUpperCase() + workspace.role.slice(1)
+              : 'Shop workspace'}
+          </p>
         </div>
       </div>
     </aside>

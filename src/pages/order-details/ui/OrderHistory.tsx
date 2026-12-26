@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { WorkOrderDetails } from '@/entities/work-order';
 import { formatOrderDate, getWorkOrderStatus } from '@/entities/work-order';
+import { useWorkspace } from '@/shared/model/workspace';
 
 export function OrderBadge({
   color,
@@ -18,6 +19,7 @@ export function OrderBadge({
 }
 
 export function OrderHistory({ order }: { order: WorkOrderDetails }) {
+  const viewer = useWorkspace()?.role === 'viewer';
   return (
     <>
       <section>
@@ -34,21 +36,23 @@ export function OrderHistory({ order }: { order: WorkOrderDetails }) {
           })}
         </ol>
       </section>
-      <section>
-        <h2>Internal Notes</h2>
-        {order.notes.length ? (
-          <ul className="order-details__notes">
-            {order.notes.map((note, i) => (
-              <li key={i}>
-                <time dateTime={note.date}>{formatOrderDate(note.date)}</time>
-                <p>{note.text}</p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>No internal notes yet.</p>
-        )}
-      </section>
+      {!viewer && (
+        <section>
+          <h2>Internal Notes</h2>
+          {order.notes.length ? (
+            <ul className="order-details__notes">
+              {order.notes.map((note, i) => (
+                <li key={i}>
+                  <time dateTime={note.date}>{formatOrderDate(note.date)}</time>
+                  <p>{note.text}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No internal notes yet.</p>
+          )}
+        </section>
+      )}
     </>
   );
 }

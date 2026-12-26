@@ -41,6 +41,7 @@ const collator = new Intl.Collator('pl-PL', {
 });
 
 function sortValue(order: TableOrder, key: OrderColumn) {
+  if (key === 'id') return order.orderNumber ?? order.id;
   return key === 'status'
     ? getWorkOrderStatus(order.status)?.label
     : order[key];
