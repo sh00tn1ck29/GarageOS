@@ -1,5 +1,7 @@
 # GarageOS
 
+**[Live demo](https://garageos-psi.vercel.app/)**
+
 GarageOS is a workshop CRM for managing customers, vehicles, employees, repair orders and payments. Each workshop has its own team and dashboard.
 
 ## Technology
