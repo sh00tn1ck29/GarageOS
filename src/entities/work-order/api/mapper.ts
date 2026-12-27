@@ -61,6 +61,7 @@ type Line = Pick<
   'name' | 'quantity' | 'unit_price'
 >;
 type DetailsRow = Tables<'work_order_list'> & {
+  can_edit_items: boolean;
   services: Line[];
   parts: Line[];
   timeline: { status: OrderStatus; date: string }[];
@@ -80,6 +81,7 @@ export function orderDetails(data: Json): WorkOrderDetails {
   return {
     ...orderListItem(row),
     version: requiredValue(row.version),
+    canEditItems: row.can_edit_items,
     customerId: requiredValue(row.customer_id),
     vehicleId: requiredValue(row.vehicle_id),
     mileageAtIntakeKm: row.mileage_at_intake_km,

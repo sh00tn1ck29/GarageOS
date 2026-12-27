@@ -38,6 +38,9 @@ export function ManageWorkOrderDialog({ order, action, onClose }: DialogProps) {
     >
       {data && action === 'cancel' && data.paidAmount ? (
         <p role="alert">You cannot cancel an order with recorded payments.</p>
+      ) : data?.canEditItems === false &&
+        (action === 'service' || action === 'part') ? (
+        <p role="alert">This order no longer allows changes to items.</p>
       ) : data ? (
         <OrderForm
           order={data}
@@ -112,7 +115,9 @@ function OrderForm({
           <EditOrderFields
             form={form}
             mechanic={order.mechanic}
-            itemsLocked={Boolean(order.paidAmount)}
+            itemsLocked={
+              order.canEditItems === false || Boolean(order.paidAmount)
+            }
           />
         )}
         {action === 'status' && <StatusField form={form} />}

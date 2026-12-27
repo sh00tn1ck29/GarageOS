@@ -1,4 +1,4 @@
 export { AccessPanel } from './ui/AccessPanel';
-export { AccountId } from './ui/AccountId';
 export { AccountForm } from './ui/AccountForm';
+export { AccountId } from './ui/AccountId';
 export { SignOutButton } from './ui/SignOutButton';

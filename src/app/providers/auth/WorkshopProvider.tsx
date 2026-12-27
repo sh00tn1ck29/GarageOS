@@ -231,7 +231,7 @@ export function WorkshopProvider({
         )}
         {!workshops.length && <AccountId id={user.id} joining />}
         <div className="access__actions">
-          {!workshops.length && (
+          {mode !== 'add' && (
             <button
               type="button"
               className="record-button"

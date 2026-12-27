@@ -6,6 +6,7 @@ import { useUiStore } from '@/shared/model/useUiStore';
 import { useWorkspaceSession } from '@/shared/model/workspace';
 
 import { DemoData } from './DemoData';
+import { TeamAccess } from './TeamAccess';
 import { WorkshopForm } from './WorkshopForm';
 
 export function SettingsPage() {
@@ -69,6 +70,7 @@ export function SettingsPage() {
           )}
         </div>
       </div>
+      {session?.current.role === 'owner' && <TeamAccess />}
       <footer className="settings__footer">
         <span>GarageOS · Shop Operations</span>
         <span>

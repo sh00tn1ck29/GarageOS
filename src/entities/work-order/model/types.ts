@@ -24,6 +24,7 @@ export type OrderLine = { name: string; quantity: number; unitPrice: number };
 
 export type WorkOrderDetails = WorkOrderListItem & {
   version?: number;
+  canEditItems?: boolean;
   customerId: string;
   vehicleId: string;
   mileageAtIntakeKm?: number | null;

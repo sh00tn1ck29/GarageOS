@@ -1,10 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import type {
-  WorkOrderDetails,
-  WorkOrderListItem,
-  WorkOrderUpdate,
-} from '@/entities/work-order';
+import type { WorkOrderDetails, WorkOrderUpdate } from '@/entities/work-order';
 import { toOrderStatus, workOrderKey } from '@/entities/work-order';
 import type { Json } from '@/shared/api/database.types';
 import { getSupabase, requiredValue } from '@/shared/api/supabase';
@@ -94,11 +90,8 @@ export function useUpdateWorkOrder(id: string) {
     onError: () => client.invalidateQueries({ queryKey: workOrderKey(id) }),
     onSuccess: async (updated) => {
       if (updated) {
-        await client.cancelQueries({ queryKey: ['work-orders'] });
+        await client.cancelQueries({ queryKey: workOrderKey(updated.id) });
         client.setQueryData(workOrderKey(updated.id), updated);
-        client.setQueryData<WorkOrderListItem[]>(['work-orders'], (orders) =>
-          orders?.map((order) => (order.id === updated.id ? updated : order)),
-        );
       }
       await Promise.all(
         [
@@ -106,7 +99,7 @@ export function useUpdateWorkOrder(id: string) {
           ['vehicles'],
           ['customers'],
           ['employees'],
-          updated ? ['work-orders', 'employee'] : ['work-orders'],
+          updated ? ['work-orders', 'list'] : ['work-orders'],
         ].map((queryKey) => client.invalidateQueries({ queryKey })),
       );
     },

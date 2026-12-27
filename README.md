@@ -1,6 +1,6 @@
 # GarageOS
 
-Frontend for an automotive workshop management CRM. Dashboard provides workshop statistics, charts and recent orders. Work Orders shows a searchable, sortable list. Both pages open the same new order dialog.
+GarageOS is a workshop CRM for managing customers, vehicles, employees, repair orders and payments. Each workshop has its own team and dashboard.
 
 ## Technology
 
@@ -17,6 +17,19 @@ npm run dev
 
 Open the local URL printed by Vite. To inspect a production build, run `npm run build` followed by `npm run preview`. Production hosting must rewrite application URLs to `index.html` for browser routing.
 
+### Supabase setup
+
+The app uses Supabase Auth and Postgres when both Supabase variables are set. Without them, the development server starts a local MSW demo. Production builds exclude the demo.
+
+1. For a fresh project, apply the [database migrations](supabase/README.md) in filename order. Existing installations should run only pending migrations.
+2. Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the project URL and its `sb_publishable_` key. Vite embeds these values in the client bundle. Keep database passwords and privileged keys out of client configuration.
+3. Enable email authentication. Add the application origin with a trailing slash to the [Supabase redirect allowlist](https://supabase.com/docs/guides/auth/redirect-urls). For local development use `http://localhost:3000/` and start Vite with `npm run dev -- --port 3000 --strictPort`. Set the deployed URL as the Site URL for production.
+4. Sign up, confirm the email if prompted, then create the first workshop. The creator becomes the owner. Sign out, switch workshops or create another workshop from **Settings → Account**.
+
+To join an existing workshop, open **Joining an existing workshop?** on the setup screen or **Show my account ID** in Settings. Share the ID with the workshop owner. The owner uses **Settings → Team access → Add team member** to assign a role. A mechanic needs an active employee record in the same workshop. Select **Refresh access** on the setup screen after access is granted. This flow uses existing accounts and sends no invitations.
+
+The [database guide](supabase/README.md) describes roles, permissions, payment rules and SQL checks. API routes beginning with `/api` in the sections below describe the optional REST and MSW adapters.
+
 ## Scripts
 
 | Command                | Purpose                                               |
@@ -29,6 +42,7 @@ Open the local URL printed by Vite. To inspect a production build, run `npm run 
 | `npm run format`       | Format project files                                  |
 | `npm run format:check` | Check formatting                                      |
 | `npm run typecheck`    | Check TypeScript without emitting files               |
+| `npm run test:db`      | Run migrations and SQL tests in memory with PGlite    |
 
 ## Architecture
 
@@ -36,7 +50,7 @@ Open the local URL printed by Vite. To inspect a production build, run `npm run 
 src/
   app/
     mocks/
-    providers/{router,query}/
+    providers/{auth,router,query}/
     layouts/MainLayout/
     styles/
     App.tsx
@@ -104,20 +118,20 @@ Both TypeScript and Vite resolve `@` to `src`. The local ESLint architecture rul
 
 ### State management
 
-- Zustand manages global client state. The UI store in `shared/model/useUiStore.ts` holds the current theme and sidebar visibility. The workshop store in `entities/workshop` holds the workshop name and contact details. The theme and workshop details persist across reloads.
+- Zustand manages global client state. The UI store in `shared/model/useUiStore.ts` holds the current theme and sidebar visibility. In demo mode the workshop store persists contact details locally. Supabase workspaces load them from the database.
 - React Hook Form manages form values, errors and submission. Each form owns its data for the lifetime of the component.
 - Component state controls the Dashboard dialog and the header search text.
-- TanStack Query manages server state. The shared QueryClient in `app/providers/query` uses a one-minute stale time, one query retry and no mutation retries. Dashboard loads statistics, revenue, order status counts and recent work orders independently.
+- TanStack Query manages server state. Each signed-in user has a membership cache. Switching workshop, role or linked employee mounts a fresh query client for business data. Supabase returns status counts and statistics together. Revenue and recent orders load separately.
 
 ### Settings
 
-Open `/settings` to edit the workshop name, address, phone number and email. Saving updates the sidebar and stores the workshop in this browser under `garageos.workshop.v1`. The theme buttons and the header toggle share the same preference.
+In `/settings`, the owner can edit the workshop name, address, phone number and email. Saving updates the sidebar. The owner can also edit roles and pause or restore team access. Theme preferences stay local to the browser.
 
 With MSW enabled, **Reset Demo Data** asks for confirmation before removing local changes to customers, vehicles, employees, work orders, workshop details and the theme. The page reloads with the original demo records and dark theme. Other browser storage is preserved.
 
 ### Local API with MSW
 
-`npm run dev` enables MSW by default. The Vite plugin serves the worker script. The application starts the worker before rendering React and labels the Dashboard with “Mock data”. Browser setup and handlers live in `src/app/mocks`. Each handler delays the response by 350 ms to make loading states visible.
+To run the demo even when Supabase is configured, set `VITE_ENABLE_MSW=true` and restart Vite. The Vite plugin serves the worker script. The application starts the worker before rendering React and labels the Dashboard with “Mock data”. Browser setup and handlers live in `src/app/mocks`. Each handler delays the response by 350 ms to make loading states visible.
 
 Open these paths directly in the development server to test each scenario.
 
@@ -130,14 +144,14 @@ Open these paths directly in the development server to test each scenario.
 
 The client uses `GET /api/dashboard/statistics` for `WorkshopStatisticsData` and `GET /api/dashboard/revenue` for `DailyRevenue[]`. The mock revenue card shows today's amount. The order form still performs local validation only.
 
-To connect a backend, put the following settings in `.env.local` and restart Vite. Replace `/api` with the backend base URL for a separate host.
+To use the legacy REST adapter, remove both Supabase variables, put the following settings in `.env.local` and restart Vite. Replace `/api` with the backend base URL for a separate host.
 
 ```dotenv
 VITE_ENABLE_MSW=false
 VITE_API_BASE_URL=/api
 ```
 
-Production builds exclude MSW. Set `VITE_API_BASE_URL` at build time to enable API requests in production. With mocking disabled and no base URL configured, all four widgets stay empty and skip requests.
+Production builds exclude MSW. Configure Supabase or `VITE_API_BASE_URL` at build time. With both backends disabled, the four widgets stay empty and skip requests.
 
 ### Styling
 
@@ -147,7 +161,7 @@ Dark colors are the default. Set `data-theme="light"` or `data-theme="dark"` on 
 
 ## Dashboard
 
-`widgets/workshop-statistics` displays total revenue, active work orders, vehicles in service, and completed jobs. Unavailable metric values appear as `—`. The dashboard shows the current local date, and its New Work Order button opens a modal dialog over Dashboard without changing the route.
+`widgets/workshop-statistics` displays total revenue, active work orders, vehicles in service, and completed jobs. Unavailable metric values appear as `—`. The dashboard uses the workshop timezone in Supabase mode and the browser date in demo mode, and its New Work Order button opens a modal dialog over Dashboard without changing the route.
 
 ### Statistics data contract
 
@@ -178,7 +192,7 @@ Once the parent has obtained statistics, render:
 
 ### Revenue chart
 
-`RevenueChart` from `@/widgets/revenue-chart` shows daily revenue from paid work orders. The Recharts plot loads separately. The chart covers the last 7, 30 (default), or 90 calendar days including today. An empty array keeps the chart empty.
+`RevenueChart` from `@/widgets/revenue-chart` shows daily revenue including partial payments. The Recharts plot loads separately. The chart covers the last 7, 30 (default), or 90 calendar days including today. An empty array keeps the chart empty.
 
 Pass `status="ready"` with a `data` array of `DailyRevenue` entries. Supply one entry per shop day with a local `date` in `YYYY-MM-DD` format and `revenue` in major currency units. Missing dates, null amounts and non-finite numbers leave gaps. Zero is a valid amount. The widget also supports `loading` and `error` with an optional `onRetry` for errors. The default locale is `en-GB` and the default currency is `PLN`.
 
@@ -202,7 +216,7 @@ The shared `WorkOrdersTable` in `entities/work-order` renders both the Dashboard
 
 The URL stores the sort column in `sort` and the direction in `direction` (`asc` or `desc`). Use `q` for an order ID, customer, vehicle or registration, `status` for the status label, `mechanic` for an employee ID or `Unassigned`, and `from` and `to` for inclusive start dates. Older links using a mechanic's name still work. Clear Filters removes all five filters.
 
-View Details opens the existing order route. Edit Order updates customer, vehicle, service, mechanic, cost and dates. Change Status updates the status or reopens a cancelled order. Cancel Order requires confirmation and keeps the row in the list.
+View Details opens the existing order route. In Supabase mode, customer and vehicle details are snapshots from intake. Owners and managers can edit the service, mechanic, items and dates. Record Payment logs money already received, including partial payments. The first payment locks items and prevents cancellation. Change Status updates the status or reopens a cancelled order. Cancel Order requires confirmation and keeps the row in the list.
 
 `PATCH /api/work-orders/:id` accepts editable fields or a status key and returns the updated order. The client updates the list cache and invalidates Dashboard data. MSW saves edited orders in browser local storage under `garageos.mock.work-orders.v1` when available. Use `/work-orders?mock=save-error` to test a failed save.
 
@@ -224,10 +238,10 @@ MSW provides `GET` and `POST /api/employees`, `GET` and `PATCH /api/employees/:i
 
 ## New work order form
 
-`NewWorkOrderButton` from `features/create-work-order` uses the shared `Dialog` on both Dashboard and Work Orders. Native modal behavior traps focus and makes the background inert. Escape, the close button, and Cancel dismiss the dialog, restore focus to the trigger, and reset the form for its next opening. The dialog scrolls independently while background scrolling is blocked. The page at `/work-orders/new` composes the form without a submit callback. Its Check details action validates inputs and confirms that the details are ready without saving an order or changing the order list.
+`NewWorkOrderButton` from `features/create-work-order` uses the shared `Dialog` on both Dashboard and Work Orders. Native modal behavior traps focus and makes the background inert. Escape, the close button, and Cancel dismiss the dialog, restore focus to the trigger, and reset the form for its next opening. The dialog scrolls independently while background scrolling is blocked. In Supabase mode, select an existing customer and one of their active vehicles. Use `/work-orders/new` to add missing records directly from the form. Saving calls `create_work_order` and opens the new order. A scheduled date creates a scheduled order. Otherwise the order starts today as pending. The demo and REST forms only validate details.
 
 The form covers customer contact details, vehicle identification and mileage, service title and description, priority, an optional technician, scheduled and due dates, and internal notes. The technician selector shows the team's specializations and availability. The form stores the selected employee ID in `assignedTo` and displays the employee's name in the overview.
 
 React Hook Form uses the resolver in `model/validation.ts` to check required fields, phone and email formats, a 17-character VIN, whole non-negative mileage, valid calendar dates, and due-date ordering. Invalid submission focuses the first failing field. Inputs have accessible labels and associated error messages. The overview uses `useWatch` to subscribe to the fields it displays.
 
-`WorkOrderForm` accepts an optional `onCancel` callback for modal use. Without it, Cancel links back to the work order list. A parent can pass `onSubmit(values)` to receive validated, trimmed form values with uppercase registration and VIN. All values, including mileage and optional date fields, remain strings. Omitted values are empty strings. Data mapping, async submission, persistence, and adding to the work order list are deferred.
+`WorkOrderForm` accepts an optional `onCancel` callback for modal use. Without it, Cancel links back to the work order list. A parent can pass `onSubmit(values)` to receive validated, trimmed form values with uppercase registration and VIN. All values, including mileage and optional date fields, remain strings. Omitted values are empty strings. In Supabase mode the mutation maps the validated fields to database names and types and refreshes the affected lists and dashboard.

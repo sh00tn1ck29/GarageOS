@@ -21,8 +21,6 @@ export function useCreateWorkOrder() {
 
   return useMutation({
     mutationKey,
-    // Let an offline request fail visibly instead of queuing an unseen order.
-    networkMode: 'always',
     mutationFn: async ({
       workshopId,
       values,

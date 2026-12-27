@@ -253,6 +253,7 @@ export function TeamAccess() {
                 ? employeeName(employee)
                 : null;
             const toggle = member.is_active ? 'Pause access' : 'Restore access';
+            const needsEmployee = member.role === 'mechanic' && !employee;
             return (
               <li key={member.id}>
                 <div>
@@ -261,10 +262,14 @@ export function TeamAccess() {
                     <span className="team-access__role">{member.role}</span>
                   </strong>
                   <span className="team-access__state">
-                    {member.is_active ? 'Active' : 'Paused'}
+                    {!member.is_active
+                      ? 'Paused'
+                      : needsEmployee
+                        ? 'Link required'
+                        : 'Active'}
                   </span>
                   <code>{member.user_id}</code>
-                  {member.role === 'mechanic' && !employee && (
+                  {needsEmployee && (
                     <p className="team-access__hint">
                       Link an active employee to enable access.
                     </p>

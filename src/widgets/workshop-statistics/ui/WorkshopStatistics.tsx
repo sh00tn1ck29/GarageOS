@@ -17,7 +17,7 @@ const statistics: {
   {
     key: 'totalRevenue',
     title: 'Total Revenue',
-    description: 'Revenue from paid work orders',
+    description: 'Payments received in this period',
     icon: 'currency',
   },
   {

@@ -34,7 +34,7 @@ export function RevenueChart(props: RevenueChartProps) {
         <div>
           <h2 className="revenue-chart__title">Revenue Overview</h2>
           <p className="revenue-chart__subtitle">
-            Daily revenue from paid work orders ({currency})
+            Daily payments received ({currency})
           </p>
         </div>
         <div

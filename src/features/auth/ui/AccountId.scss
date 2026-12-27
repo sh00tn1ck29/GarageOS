@@ -1,27 +1,32 @@
 @use '@/shared/styles/mixins';
 
 .account-id {
-  font-size: .8125rem;
+  font-size: 0.8125rem;
   color: var(--color-text-secondary);
-  .settings & { margin-top:.75rem; }
+  .settings & {
+    margin-top: 0.75rem;
+  }
   summary {
     @include mixins.focus-ring;
-    cursor:pointer;
-    color:var(--color-primary);
-    font-weight:600;
+    cursor: pointer;
+    color: var(--color-primary);
+    font-weight: 600;
   }
-  div, p { margin-top:.625rem; }
+  div,
+  p {
+    margin-top: 0.625rem;
+  }
   div {
-    display:flex;
-    flex-wrap:wrap;
-    gap:.5rem;
-    align-items:center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
   }
   code {
-    color:var(--color-text-primary);
-    flex:1 0 12rem;
-    max-width:100%;
-    overflow-wrap:anywhere;
-    user-select:all;
+    color: var(--color-text-primary);
+    flex: 1 0 12rem;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    user-select: all;
   }
 }

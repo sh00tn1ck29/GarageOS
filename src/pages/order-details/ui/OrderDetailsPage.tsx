@@ -57,6 +57,7 @@ function Order({ order }: { order: WorkOrderDetails }) {
             ['service', 'part', 'status'].includes(key)))),
   );
   const paid = Boolean(order.paidAmount);
+  const canEditItems = order.canEditItems ?? (!mechanic && !paid);
   const canRecord =
     workspace &&
     manager &&
@@ -99,7 +100,7 @@ function Order({ order }: { order: WorkOrderDetails }) {
                 (key === 'complete' &&
                   (cancelled || order.status === 'completed')) ||
                 (key === 'cancel' && (cancelled || paid)) ||
-                (paid && (key === 'service' || key === 'part'))
+                (!canEditItems && (key === 'service' || key === 'part'))
               }
               onClick={() => setAction(key)}
             >

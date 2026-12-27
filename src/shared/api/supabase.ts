@@ -27,17 +27,18 @@ const validUrl =
   URL.canParse(url) &&
   (url.startsWith('https://') ||
     /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(url));
-const client =
-  supabaseEnabled && validUrl && key?.startsWith('sb_publishable_')
-    ? createClient<ClientSchema>(url, key)
-    : null;
+export const configurationError =
+  supabaseEnabled && (!validUrl || !key?.startsWith('sb_publishable_'));
+
+let client: ReturnType<typeof createClient<ClientSchema>> | undefined;
 
 export function getSupabase() {
-  if (!client) throw new Error('Supabase is not configured.');
-  return client;
+  if (!supabaseEnabled || configurationError || !url || !key)
+    throw new Error('Supabase is not configured.');
+  // Creating the client starts processing email callbacks and clears the URL
+  // fragment. Wait for the auth provider to read the kind of link first.
+  return (client ??= createClient<ClientSchema>(url, key));
 }
-
-export const configurationError = supabaseEnabled && !client;
 
 export function requiredValue<T>(value: T | null | undefined): T {
   if (value == null)

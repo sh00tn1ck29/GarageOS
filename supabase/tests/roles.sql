@@ -1,6 +1,24 @@
 -- Run only against an isolated database. Exercise role changes within one workshop.
 begin;
 
+-- Invoker functions need their dependencies under each supported API role.
+do $access$
+declare
+  role_name text;
+  helper constant text := 'garageos_private.can_edit_order_items(uuid,uuid)';
+begin
+  foreach role_name in array array['authenticated', 'service_role'] loop
+    if not has_function_privilege(role_name, 'public.get_work_order_details(uuid,uuid)', 'execute')
+       or not has_function_privilege(role_name, helper, 'execute') then
+      raise exception 'Missing work order read privileges for %', role_name;
+    end if;
+  end loop;
+  if has_function_privilege('anon', helper, 'execute') then
+    raise exception 'Anonymous access to item permissions';
+  end if;
+end
+$access$;
+
 do $setup$
 declare
   user_id uuid;
@@ -47,6 +65,26 @@ begin
     (shop, current_setting('garageos_test.viewer')::uuid, 'viewer', null),
     (shop, current_setting('garageos_test.mechanic')::uuid, 'mechanic', tech);
 
+  update public.workshop_members set is_active = false where workshop_id = shop and role = 'owner';
+  if found then raise exception 'Owner paused their own access'; end if;
+  begin
+    update public.workshop_members set role = 'owner' where workshop_id = shop and role = 'viewer';
+    raise exception 'Assigned a second owner through team management';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.workshop_members set role = 'mechanic' where workshop_id = shop and role = 'viewer';
+    raise exception 'Assigned a mechanic without a linked employee';
+  exception when check_violation then null;
+  end;
+  update public.workshop_members set is_active = false where workshop_id = shop and role = 'viewer';
+  perform pg_temp.as_member('viewer');
+  if exists (select from public.workshops where id = shop) then raise exception 'Paused viewer retained access'; end if;
+  perform pg_temp.as_member('owner');
+  update public.workshop_members set is_active = true where workshop_id = shop and role = 'viewer';
+  perform pg_temp.as_member('viewer');
+  if not exists (select from public.workshops where id = shop) then raise exception 'Viewer access not restored'; end if;
+
   perform pg_temp.as_member('manager');
   update public.workshops set name = 'Unexpected owner rights' where id = shop;
   get diagnostics rows_changed = row_count;
@@ -72,6 +110,15 @@ begin
     'items','[{"kind":"service","name":"Check","quantity":1,"unit_price":80}]'::jsonb);
   job := public.create_work_order(shop, payload || jsonb_build_object('mechanic_id',tech), gen_random_uuid());
   second_job := public.create_work_order(shop, payload, gen_random_uuid());
+  if (public.get_work_order_details(shop,second_job)->>'can_edit_items')::boolean is distinct from true then
+    raise exception 'Manager cannot edit unpaid items';
+  end if;
+  perform pg_temp.as_member('mechanic');
+  if (public.get_work_order_details(shop,job)->>'can_edit_items')::boolean is distinct from true
+     or garageos_private.can_edit_order_items(shop,second_job) then
+    raise exception 'Mechanic item permissions do not match assignment';
+  end if;
+  perform pg_temp.as_member('manager');
   perform public.register_payment(shop, job, 20, 'cash', gen_random_uuid());
   if (select vehicles_in_service from public.get_dashboard_statistics(shop,today,today)) is distinct from 1
      or (select active_count from public.customer_summary where id = client) is distinct from 2
@@ -94,6 +141,7 @@ begin
   if (select count(*) from public.work_order_list where workshop_id = shop) <> 1
      or public.get_work_order_details(shop,second_job) is not null
      or public.get_work_order_details(shop,job) ? 'paid_amount'
+     or (public.get_work_order_details(shop,job)->>'can_edit_items')::boolean is distinct from false
      or exists (select from public.payments)
      or exists (select from public.work_order_payment_summary)
      or exists (select from public.get_revenue_series(shop,today,today)) then
@@ -113,6 +161,7 @@ begin
 
   perform pg_temp.as_member('viewer');
   if (select count(*) from public.work_order_list where workshop_id = shop) <> 2
+     or (public.get_work_order_details(shop,second_job)->>'can_edit_items')::boolean is distinct from false
      or exists (select from public.work_order_notes) then
     raise exception 'Viewer read scope is wrong';
   end if;
@@ -138,6 +187,7 @@ begin
   end;
   perform pg_temp.as_member('manager');
   if exists (select from public.workshops where id = shop) then raise exception 'Inactive manager has access'; end if;
+  if garageos_private.can_edit_order_items(shop,second_job) then raise exception 'Inactive manager can edit'; end if;
 end
 $roles$;
 

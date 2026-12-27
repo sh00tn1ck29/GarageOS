@@ -13,9 +13,9 @@ export function CustomerOrderDialog({
   customer: Customer;
   onClose: () => void;
 }) {
-  const { data = [], isLoading, isError, refetch } = useVehicles();
+  const { data, isLoading, isError, refetch } = useVehicles();
   const saving = useCreatingOrder();
-  const vehicles = data.filter(
+  const vehicles = data?.filter(
     (row) => row.ownerId === customer.id && row.status !== 'archived',
   );
   return (
@@ -29,7 +29,7 @@ export function CustomerOrderDialog({
     >
       {isLoading ? (
         <p role="status">Loading vehicles…</p>
-      ) : isError ? (
+      ) : isError && !data ? (
         <div role="alert" className="record-message">
           Unable to load vehicles.
           <button

@@ -10,6 +10,7 @@
     "lint:fix": "eslint . --fix --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "test:db": "node --test supabase/test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "repository": {
@@ -35,6 +36,7 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.3.16",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
