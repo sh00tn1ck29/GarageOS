@@ -4,6 +4,40 @@
 
 GarageOS is a workshop CRM for managing customers, vehicles, employees, repair orders and payments. Each workshop has its own team and dashboard.
 
+## Desktop screenshots
+
+These screenshots show a workshop with sample data. Select any image to view it at full size.
+
+[![Workshop dashboard with key metrics, charts and recent orders][dashboard]][dashboard]
+
+|                                Work orders                                |                                 Order details                                 |
+| :-----------------------------------------------------------------------: | :---------------------------------------------------------------------------: |
+|     [![Repair orders with status filters][work-orders]][work-orders]      |      [![Order timeline, costs and notes][order-details]][order-details]       |
+|                               **Customers**                               |                                 **Vehicles**                                  |
+|               [![Customer directory][customers]][customers]               |                  [![Vehicle directory][vehicles]][vehicles]                   |
+|                            **Vehicle profile**                            |                               **Edit vehicle**                                |
+| [![Vehicle details and repair history][vehicle-profile]][vehicle-profile] |             [![Vehicle editing form][edit-vehicle]][edit-vehicle]             |
+|                               **Employees**                               |                             **Employee profile**                              |
+|            [![Workshop team and roles][employees]][employees]             | [![Mechanic profile and assigned orders][employee-profile]][employee-profile] |
+
+<details>
+<summary>Sign-in screen</summary>
+
+[![GarageOS sign-in form][sign-in]][sign-in]
+
+</details>
+
+[dashboard]: docs/screenshots/desktop/dashboard.png
+[work-orders]: docs/screenshots/desktop/work-orders.png
+[order-details]: docs/screenshots/desktop/order-details.png
+[customers]: docs/screenshots/desktop/customers.png
+[vehicles]: docs/screenshots/desktop/vehicles.png
+[vehicle-profile]: docs/screenshots/desktop/vehicle-profile.png
+[edit-vehicle]: docs/screenshots/desktop/edit-vehicle.png
+[employees]: docs/screenshots/desktop/employees.png
+[employee-profile]: docs/screenshots/desktop/employee-profile.png
+[sign-in]: docs/screenshots/desktop/sign-in.png
+
 ## Technology
 
 React, TypeScript (strict mode), Vite, React Router, Zustand, React Hook Form, TanStack Query, Recharts, Sass with BEM, ESLint, and Prettier. Mock Service Worker (MSW) provides local API responses during development. Inter is bundled locally through `@fontsource/inter`, with no external font requests.
